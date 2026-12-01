@@ -35,6 +35,17 @@ const PERSONAL_DATE_LAYOUT = {
   cover: { x: 0.267120, y: 0.035634, width: 0.050985, height: 0.018637 }
 };
 
+// Versão no rodapé: "... | Projeto de Interiores Rev.01 |", no fim da 1ª linha.
+// O "|" é coberto e redesenhado após o texto, que pode ser mais largo que o original.
+const PERSONAL_VERSION_LAYOUT = {
+  textX: 0.591252,
+  textBaselineY: 0.058708,
+  size: 11,
+  // Limite à direita: a linha vertical do quadro fica em x ≈ 777.1
+  maxRightX: 0.648440,
+  cover: { x: 0.590315, y: 0.054639, width: 0.038218, height: 0.018400 }
+};
+
 export const OVERLAY_STYLES = {
   DUAL: 'dual',
   PERSONAL: 'pessoal'
@@ -66,21 +77,33 @@ export function initPagination() {
   const customDateSkipPages = document.getElementById('customDateSkipPages');
   const customDateInput = document.getElementById('customDateInput');
   const customDateFieldWrapper = document.getElementById('customDateFieldWrapper');
+  const customVersionSection = document.getElementById('customVersionSection');
+  const customVersionToggle = document.getElementById('customVersionToggle');
+  const customVersionInput = document.getElementById('customVersionInput');
+  const customVersionSkipPages = document.getElementById('customVersionSkipPages');
+  const customVersionFieldWrapper = document.getElementById('customVersionFieldWrapper');
   const overlayStyleToggle = document.getElementById('overlayStyleToggle');
   const overlayStyleWrapper = document.getElementById('overlayStyleWrapper');
 
   if (!paginateToggle || !paginateSkipPages || !paginateSkipWrapper || !customDateToggle || !customDateSkipPages || !customDateInput || !customDateFieldWrapper
+    || !customVersionSection || !customVersionToggle || !customVersionInput || !customVersionSkipPages || !customVersionFieldWrapper
     || !overlayStyleToggle || !overlayStyleWrapper) {
     return;
   }
 
-  setupStyleSwitch(overlayStyleToggle, overlayStyleWrapper);
+  // O controle de versão só existe no modelo Pessoal
+  setupStyleSwitch(overlayStyleToggle, overlayStyleWrapper, (style) => {
+    customVersionSection.classList.toggle('d-none', style !== OVERLAY_STYLES.PERSONAL);
+  });
 
   paginateToggle.checked = false;
   paginateSkipPages.value = '';
   customDateToggle.checked = false;
   customDateSkipPages.value = '';
   customDateInput.value = getTodayInputValue();
+  customVersionToggle.checked = false;
+  customVersionInput.value = '';
+  customVersionSkipPages.value = '';
 
   const syncPaginateState = () => {
     paginateSkipWrapper.classList.toggle('d-none', !paginateToggle.checked);
@@ -99,22 +122,30 @@ export function initPagination() {
     customDateFieldWrapper.classList.toggle('d-none', !customDateToggle.checked);
   };
 
+  const syncVersionState = () => {
+    customVersionFieldWrapper.classList.toggle('d-none', !customVersionToggle.checked);
+  };
+
   paginateToggle.addEventListener('change', syncPaginateState);
   paginateSkipPages.addEventListener('input', () => validatePageListInput(paginateSkipPages));
   customDateSkipPages.addEventListener('input', () => validatePageListInput(customDateSkipPages));
   customDateToggle.addEventListener('change', syncDateState);
+  customVersionSkipPages.addEventListener('input', () => validatePageListInput(customVersionSkipPages));
+  customVersionToggle.addEventListener('change', syncVersionState);
 
   syncPaginateState();
   syncDateState();
+  syncVersionState();
 }
 
 // Toggle "Dual [switch] Pessoal": desmarcado = Dual, marcado = Pessoal. Os rótulos também alternam.
-function setupStyleSwitch(toggle, wrapper) {
+function setupStyleSwitch(toggle, wrapper, onStyleChange) {
   const labels = wrapper.querySelectorAll('.pagination-style-label');
 
   const syncLabels = () => {
     const activeStyle = getStyleFromToggle(toggle);
     labels.forEach(label => label.classList.toggle('active', label.dataset.style === activeStyle));
+    onStyleChange(activeStyle);
   };
 
   toggle.checked = false;
@@ -138,14 +169,23 @@ export function getProcessingSettings() {
   const customDateToggle = document.getElementById('customDateToggle');
   const customDateSkipPages = document.getElementById('customDateSkipPages');
   const customDateInput = document.getElementById('customDateInput');
+  const customVersionToggle = document.getElementById('customVersionToggle');
+  const customVersionInput = document.getElementById('customVersionInput');
+  const customVersionSkipPages = document.getElementById('customVersionSkipPages');
   const overlayStyle = getStyleFromToggle(document.getElementById('overlayStyleToggle'));
 
   const customDate = formatDateForDisplay(customDateInput?.value || getTodayInputValue());
   const shouldPaginate = Boolean(paginateToggle?.checked);
   const shouldApplyCustomDate = Boolean(customDateToggle?.checked);
+  const customVersion = customVersionInput?.value.trim() || '';
+  // Sem texto informado, a versão original é mantida
+  const shouldApplyCustomVersion = overlayStyle === OVERLAY_STYLES.PERSONAL
+    && Boolean(customVersionToggle?.checked)
+    && customVersion !== '';
   const noSkip = { pages: new Set(), error: null };
   const skipPages = shouldPaginate ? parsePageList(paginateSkipPages?.value || '') : noSkip;
   const skipDatePages = shouldApplyCustomDate ? parsePageList(customDateSkipPages?.value || '') : noSkip;
+  const skipVersionPages = shouldApplyCustomVersion ? parsePageList(customVersionSkipPages?.value || '') : noSkip;
 
   return {
     shouldPaginate,
@@ -155,7 +195,11 @@ export function getProcessingSettings() {
     shouldApplyCustomDate,
     skipCustomDatePages: skipDatePages.pages,
     skipCustomDateError: skipDatePages.error,
-    customDate
+    customDate,
+    shouldApplyCustomVersion,
+    skipCustomVersionPages: skipVersionPages.pages,
+    skipCustomVersionError: skipVersionPages.error,
+    customVersion
   };
 }
 
@@ -286,6 +330,37 @@ export function addPersonalCustomDate(page, customDate, font) {
     color: PERSONAL_COLORS.text,
     font
   });
+}
+
+export function addPersonalCustomVersion(page, customVersion, font) {
+  if (!customVersion) {
+    return;
+  }
+
+  const { width, height } = page.getSize();
+  const pageScale = getPageScale(width, height);
+  const layout = PERSONAL_VERSION_LAYOUT;
+
+  page.drawRectangle({
+    x: width * layout.cover.x,
+    y: height * layout.cover.y,
+    width: width * layout.cover.width,
+    height: height * layout.cover.height,
+    color: PERSONAL_COLORS.background
+  });
+
+  const separatorText = ' |';
+  const baseSize = layout.size * pageScale;
+  const x = width * layout.textX;
+  const y = height * layout.textBaselineY;
+  const maxTextWidth = (width * layout.maxRightX) - x - font.widthOfTextAtSize(separatorText, baseSize);
+  const baseTextWidth = font.widthOfTextAtSize(customVersion, baseSize);
+  // Textos longos diminuem só o necessário para não passar da linha do quadro
+  const fitScale = Math.min(1, maxTextWidth / baseTextWidth);
+  const textStyle = { y, color: PERSONAL_COLORS.text, font };
+
+  page.drawText(customVersion, { ...textStyle, x, size: baseSize * fitScale });
+  page.drawText(separatorText, { ...textStyle, x: x + (baseTextWidth * fitScale), size: baseSize });
 }
 
 export function addCustomDate(page, customDate, font) {

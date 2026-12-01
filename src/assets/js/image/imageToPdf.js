@@ -18,6 +18,7 @@ import { previewPDF } from '../pdf/pdfViewer.js';
 import {
   addCustomDate,
   addPersonalCustomDate,
+  addPersonalCustomVersion,
   getProcessingSettings,
   loadOverlayFont,
   loadPersonalFont,
@@ -63,6 +64,15 @@ export function initImageConverter(imageInput, imageFileNames, convertBtn) {
       return;
     }
 
+    if (settings.skipCustomVersionError) {
+      showThemedSwal({
+        icon: 'error',
+        title: 'Páginas sem versão inválidas',
+        text: `${settings.skipCustomVersionError} Use números e intervalos separados por vírgula, como 1, 5, 8-10.`
+      });
+      return;
+    }
+
     try {
       showProcessingAlert(images.length);
 
@@ -79,7 +89,7 @@ export function initImageConverter(imageInput, imageFileNames, convertBtn) {
   async function buildPdfFromImages(images, settings) {
     const pdfDoc = await PDFLib.PDFDocument.create();
     const usePersonalDate = settings.overlayStyle === OVERLAY_STYLES.PERSONAL;
-    const font = settings.shouldApplyCustomDate
+    const font = (settings.shouldApplyCustomDate || settings.shouldApplyCustomVersion)
       ? await (usePersonalDate ? loadPersonalFont(pdfDoc) : loadOverlayFont(pdfDoc))
       : null;
     const drawDate = usePersonalDate ? addPersonalCustomDate : addCustomDate;
@@ -100,6 +110,10 @@ export function initImageConverter(imageInput, imageFileNames, convertBtn) {
 
       if (settings.shouldApplyCustomDate && font && !settings.skipCustomDatePages.has(index + 1)) {
         drawDate(page, settings.customDate, font);
+      }
+
+      if (settings.shouldApplyCustomVersion && font && !settings.skipCustomVersionPages.has(index + 1)) {
+        addPersonalCustomVersion(page, settings.customVersion, font);
       }
     }
 
