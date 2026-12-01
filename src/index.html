@@ -216,66 +216,102 @@
   </div>
 
   <!-- Modal de configurações (modo unificar) -->
-  <div class="modal fade" id="settingsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-scrollable">
+  <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Configurações do PDF</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <div>
+            <h5 class="modal-title" id="settingsModalTitle">Configurações do PDF</h5>
+            <p class="settings-subtitle">Escolha o que será alterado nas páginas do arquivo final.</p>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
         <div class="modal-body">
-          <div class="mb-3">
-            <div class="form-label mb-2">Modelo da prancha</div>
-            <div class="pagination-style-switch" id="overlayStyleWrapper">
-              <span class="pagination-style-label" data-style="dual">Dual</span>
-              <div class="form-check form-switch m-0">
-                <input class="form-check-input" type="checkbox" role="switch" id="overlayStyleToggle" aria-label="Modelo da prancha: Dual ou Pessoal">
-              </div>
-              <span class="pagination-style-label" data-style="pessoal">Pessoal</span>
+          <section class="settings-model">
+            <div class="settings-card-text">
+              <span class="settings-card-title" id="overlayStyleTitle">Modelo da prancha</span>
+              <span class="settings-card-description">Define a posição e o estilo dos textos. A versão só pode ser alterada no Pessoal.</span>
             </div>
-            <div class="form-text">Define o modelo da numeração e da data. O controle de versão só está disponível no modelo Pessoal.</div>
-            <hr class="my-3">
-            <div class="form-check form-switch">
-              <input class="form-check-input" type="checkbox" id="paginateToggle">
-              <label class="form-check-label" for="paginateToggle">Adicionar numeração de páginas</label>
+            <div class="settings-segmented" id="overlayStyleWrapper" role="radiogroup" aria-labelledby="overlayStyleTitle">
+              <input type="radio" name="overlayStyle" id="overlayStyleDual" value="dual" checked>
+              <label for="overlayStyleDual">Dual</label>
+              <input type="radio" name="overlayStyle" id="overlayStylePersonal" value="pessoal">
+              <label for="overlayStylePersonal">Pessoal</label>
             </div>
-            <div class="mt-3 d-none" id="paginateSkipWrapper">
-              <label for="paginateSkipPages" class="form-label">Páginas sem numeração</label>
-              <input type="text" class="form-control" id="paginateSkipPages" placeholder="Ex.: 1, 5, 8-10" autocomplete="off" aria-describedby="paginateSkipHelp paginateSkipFeedback">
-              <div class="invalid-feedback" id="paginateSkipFeedback">Use números e intervalos separados por vírgula, como 1, 5, 8-10.</div>
-              <div class="form-text" id="paginateSkipHelp">Essas páginas ficam sem número e não entram na contagem. Deixe vazio para numerar todas.</div>
+          </section>
+
+          <section class="settings-card">
+            <label class="settings-card-header" for="paginateToggle">
+              <span class="settings-card-icon" aria-hidden="true"><i class="fas fa-list-ol"></i></span>
+              <span class="settings-card-text">
+                <span class="settings-card-title" id="paginateTitle">Numeração de páginas</span>
+                <span class="settings-card-description" id="paginateDescription">Adiciona o número da página e o total.</span>
+              </span>
+              <span class="form-check form-switch settings-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="paginateToggle" aria-labelledby="paginateTitle" aria-describedby="paginateDescription">
+              </span>
+            </label>
+            <div class="settings-card-fields d-none" id="paginateSkipWrapper">
+                <div>
+                  <label for="paginateSkipPages" class="form-label">Páginas sem numeração</label>
+                  <input type="text" class="form-control" id="paginateSkipPages" placeholder="Ex.: 1, 5, 8-10" autocomplete="off" aria-describedby="paginateSkipHelp paginateSkipFeedback">
+                  <div class="invalid-feedback" id="paginateSkipFeedback">Use números e intervalos separados por vírgula, como 1, 5, 8-10.</div>
+                  <div class="form-text" id="paginateSkipHelp">Ficam sem número e fora da contagem. Se ficar vazio, numera todas.</div>
+                </div>
             </div>
-            <hr class="my-3">
-            <div class="form-check form-switch">
-              <input class="form-check-input" type="checkbox" id="customDateToggle">
-              <label class="form-check-label" for="customDateToggle">Habilitar alteração de data</label>
+          </section>
+
+          <section class="settings-card">
+            <label class="settings-card-header" for="customDateToggle">
+              <span class="settings-card-icon" aria-hidden="true"><i class="fas fa-calendar-day"></i></span>
+              <span class="settings-card-text">
+                <span class="settings-card-title" id="customDateTitle">Data</span>
+                <span class="settings-card-description" id="customDateDescription">Substitui a data da prancha.</span>
+              </span>
+              <span class="form-check form-switch settings-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="customDateToggle" aria-labelledby="customDateTitle" aria-describedby="customDateDescription">
+              </span>
+            </label>
+            <div class="settings-card-fields d-none" id="customDateFieldWrapper">
+                <div>
+                  <label for="customDateInput" class="form-label">Nova data</label>
+                  <input type="date" class="form-control" id="customDateInput" aria-describedby="customDateHelp">
+                  <div class="form-text" id="customDateHelp">Se ficar vazia, usa a data de hoje.</div>
+                </div>
+                <div>
+                  <label for="customDateSkipPages" class="form-label">Páginas sem data</label>
+                  <input type="text" class="form-control" id="customDateSkipPages" placeholder="Ex.: 1, 5, 8-10" autocomplete="off" aria-describedby="customDateSkipHelp customDateSkipFeedback">
+                  <div class="invalid-feedback" id="customDateSkipFeedback">Use números e intervalos separados por vírgula, como 1, 5, 8-10.</div>
+                  <div class="form-text" id="customDateSkipHelp">Mantêm a data original. Se ficar vazio, altera todas.</div>
+                </div>
             </div>
-            <div class="mt-3 d-none" id="customDateFieldWrapper">
-              <label for="customDateInput" class="form-label">Data personalizada</label>
-              <input type="date" class="form-control" id="customDateInput">
-              <div class="form-text">Se a data não for informada, a data atual do sistema será utilizada.</div>
-              <label for="customDateSkipPages" class="form-label mt-3">Páginas sem data</label>
-              <input type="text" class="form-control" id="customDateSkipPages" placeholder="Ex.: 1, 5, 8-10" autocomplete="off" aria-describedby="customDateSkipHelp customDateSkipFeedback">
-              <div class="invalid-feedback" id="customDateSkipFeedback">Use números e intervalos separados por vírgula, como 1, 5, 8-10.</div>
-              <div class="form-text" id="customDateSkipHelp">Essas páginas mantêm a data original. Deixe vazio para alterar a data em todas.</div>
+          </section>
+
+          <section class="settings-card d-none" id="customVersionSection">
+            <label class="settings-card-header" for="customVersionToggle">
+              <span class="settings-card-icon" aria-hidden="true"><i class="fas fa-code-branch"></i></span>
+              <span class="settings-card-text">
+                <span class="settings-card-title" id="customVersionTitle">Versão</span>
+                <span class="settings-card-description" id="customVersionDescription">Substitui a versão no rodapé da prancha.</span>
+              </span>
+              <span class="form-check form-switch settings-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="customVersionToggle" aria-labelledby="customVersionTitle" aria-describedby="customVersionDescription">
+              </span>
+            </label>
+            <div class="settings-card-fields d-none" id="customVersionFieldWrapper">
+                <div>
+                  <label for="customVersionInput" class="form-label">Nova versão</label>
+                  <input type="text" class="form-control" id="customVersionInput" placeholder="Ex.: Rev.02" maxlength="15" autocomplete="off" aria-describedby="customVersionHelp">
+                  <div class="form-text" id="customVersionHelp">Substitui todo o "Rev.01" (até 15 caracteres). Se ficar vazia, mantém a original.</div>
+                </div>
+                <div>
+                  <label for="customVersionSkipPages" class="form-label">Páginas sem versão</label>
+                  <input type="text" class="form-control" id="customVersionSkipPages" placeholder="Ex.: 1, 5, 8-10" autocomplete="off" aria-describedby="customVersionSkipHelp customVersionSkipFeedback">
+                  <div class="invalid-feedback" id="customVersionSkipFeedback">Use números e intervalos separados por vírgula, como 1, 5, 8-10.</div>
+                  <div class="form-text" id="customVersionSkipHelp">Mantêm a versão original. Se ficar vazio, altera todas.</div>
+                </div>
             </div>
-            <div class="d-none" id="customVersionSection">
-              <hr class="my-3">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" id="customVersionToggle">
-                <label class="form-check-label" for="customVersionToggle">Habilitar alteração de versão</label>
-              </div>
-              <div class="mt-3 d-none" id="customVersionFieldWrapper">
-                <label for="customVersionInput" class="form-label">Versão</label>
-                <input type="text" class="form-control" id="customVersionInput" placeholder="Ex.: Rev.02" maxlength="15" autocomplete="off" aria-describedby="customVersionHelp">
-                <div class="form-text" id="customVersionHelp">Substitui todo o texto "Rev.01" do rodapé (até 15 caracteres). Deixe vazio para manter a versão original.</div>
-                <label for="customVersionSkipPages" class="form-label mt-3">Páginas sem versão</label>
-                <input type="text" class="form-control" id="customVersionSkipPages" placeholder="Ex.: 1, 5, 8-10" autocomplete="off" aria-describedby="customVersionSkipHelp customVersionSkipFeedback">
-                <div class="invalid-feedback" id="customVersionSkipFeedback">Use números e intervalos separados por vírgula, como 1, 5, 8-10.</div>
-                <div class="form-text" id="customVersionSkipHelp">Essas páginas mantêm a versão original. Deixe vazio para alterar a versão em todas.</div>
-              </div>
-            </div>
-          </div>
+          </section>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>

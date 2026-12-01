@@ -82,17 +82,16 @@ export function initPagination() {
   const customVersionInput = document.getElementById('customVersionInput');
   const customVersionSkipPages = document.getElementById('customVersionSkipPages');
   const customVersionFieldWrapper = document.getElementById('customVersionFieldWrapper');
-  const overlayStyleToggle = document.getElementById('overlayStyleToggle');
-  const overlayStyleWrapper = document.getElementById('overlayStyleWrapper');
+  const overlayStyleInputs = document.querySelectorAll('input[name="overlayStyle"]');
 
   if (!paginateToggle || !paginateSkipPages || !paginateSkipWrapper || !customDateToggle || !customDateSkipPages || !customDateInput || !customDateFieldWrapper
     || !customVersionSection || !customVersionToggle || !customVersionInput || !customVersionSkipPages || !customVersionFieldWrapper
-    || !overlayStyleToggle || !overlayStyleWrapper) {
+    || overlayStyleInputs.length === 0) {
     return;
   }
 
   // O controle de versão só existe no modelo Pessoal
-  setupStyleSwitch(overlayStyleToggle, overlayStyleWrapper, (style) => {
+  setupStyleSelector(overlayStyleInputs, (style) => {
     customVersionSection.classList.toggle('d-none', style !== OVERLAY_STYLES.PERSONAL);
   });
 
@@ -138,29 +137,17 @@ export function initPagination() {
   syncVersionState();
 }
 
-// Toggle "Dual [switch] Pessoal": desmarcado = Dual, marcado = Pessoal. Os rótulos também alternam.
-function setupStyleSwitch(toggle, wrapper, onStyleChange) {
-  const labels = wrapper.querySelectorAll('.pagination-style-label');
-
-  const syncLabels = () => {
-    const activeStyle = getStyleFromToggle(toggle);
-    labels.forEach(label => label.classList.toggle('active', label.dataset.style === activeStyle));
-    onStyleChange(activeStyle);
-  };
-
-  toggle.checked = false;
-  toggle.addEventListener('change', syncLabels);
-  labels.forEach(label => {
-    label.addEventListener('click', () => {
-      toggle.checked = label.dataset.style === OVERLAY_STYLES.PERSONAL;
-      syncLabels();
-    });
+// Seletor Dual / Pessoal. Sempre começa em Dual, mesmo que o navegador restaure a escolha anterior.
+function setupStyleSelector(inputs, onStyleChange) {
+  inputs.forEach(input => {
+    input.checked = input.value === OVERLAY_STYLES.DUAL;
+    input.addEventListener('change', () => onStyleChange(getSelectedStyle()));
   });
-  syncLabels();
+  onStyleChange(getSelectedStyle());
 }
 
-function getStyleFromToggle(toggle) {
-  return toggle?.checked ? OVERLAY_STYLES.PERSONAL : OVERLAY_STYLES.DUAL;
+function getSelectedStyle() {
+  return document.querySelector('input[name="overlayStyle"]:checked')?.value || OVERLAY_STYLES.DUAL;
 }
 
 export function getProcessingSettings() {
@@ -172,7 +159,7 @@ export function getProcessingSettings() {
   const customVersionToggle = document.getElementById('customVersionToggle');
   const customVersionInput = document.getElementById('customVersionInput');
   const customVersionSkipPages = document.getElementById('customVersionSkipPages');
-  const overlayStyle = getStyleFromToggle(document.getElementById('overlayStyleToggle'));
+  const overlayStyle = getSelectedStyle();
 
   const customDate = formatDateForDisplay(customDateInput?.value || getTodayInputValue());
   const shouldPaginate = Boolean(paginateToggle?.checked);

@@ -664,40 +664,6 @@ body[data-theme="dark"] .text-select-pdf {
   text-align: center;
 }
 
-/* Seletor Dual / Pessoal: os dois lados são opções, nenhum é "desligado" */
-.pagination-style-switch {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.pagination-style-switch .form-switch {
-  padding-left: 0;
-}
-
-.pagination-style-switch .form-check-input {
-  float: none;
-  margin: 0;
-}
-
-.pagination-style-switch .form-check-input,
-.pagination-style-switch .form-check-input:focus,
-.pagination-style-switch .form-check-input:checked {
-  background-color: var(--brand-600, #1d6f88);
-  border-color: var(--brand-600, #1d6f88);
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
-}
-
-.pagination-style-label {
-  opacity: 0.5;
-  transition: opacity 0.15s ease, font-weight 0.15s ease;
-}
-
-.pagination-style-label.active {
-  opacity: 1;
-  font-weight: 600;
-}
-
 /* ─── Responsivo ───────────────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -1013,5 +979,306 @@ body[data-theme="dark"] .form-control {
 
   #headerTitle {
     font-size: 1.35rem;
+  }
+}
+
+body[data-theme="dark"] .form-control {
+  color-scheme: dark;
+}
+
+/* ─── Barra de rolagem ─────────────────────────────────────────────────────── */
+
+:root {
+  --scrollbar-thumb: #b3c4cd;
+  --scrollbar-thumb-hover: #8aa3b0;
+}
+
+:root[data-theme="dark"] {
+  --scrollbar-thumb: #3d5a69;
+  --scrollbar-thumb-hover: #55788a;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* A borda transparente afina a barra e a afasta das laterais */
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Firefox: não aceita ::-webkit-scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
+/* ─── Modal de configurações ───────────────────────────────────────────────── */
+
+#settingsModal {
+  --settings-accent: var(--brand-600);
+  --settings-accent-soft: rgba(37, 132, 160, 0.12);
+}
+
+body[data-theme="dark"] #settingsModal {
+  --settings-accent: #7cc1d8;
+  --settings-accent-soft: rgba(124, 193, 216, 0.14);
+}
+
+#settingsModal .modal-content {
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-1);
+  color: var(--text-main);
+}
+
+#settingsModal .modal-header {
+  align-items: flex-start;
+  padding: 1.25rem 1.5rem 1rem;
+  border-color: var(--line-soft);
+}
+
+#settingsModal .modal-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.settings-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-soft);
+}
+
+#settingsModal .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  overscroll-behavior: contain;
+}
+
+#settingsModal .modal-footer {
+  gap: 0.5rem;
+  padding: 0.85rem 1.5rem;
+  border-color: var(--line-soft);
+}
+
+#settingsModal .modal-footer .btn {
+  min-width: 104px;
+  margin: 0;
+}
+
+#settingsModal .btn-secondary {
+  background-color: transparent;
+  border-color: var(--line-soft);
+  color: var(--text-main);
+}
+
+#settingsModal .btn-secondary:hover {
+  background-color: var(--surface-2);
+}
+
+.settings-model {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.settings-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex-shrink: 0;
+  gap: 4px;
+  min-width: 230px;
+  padding: 4px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background-color: var(--surface-2);
+}
+
+/* Os radios ficam só visualmente ocultos: teclado e leitor de tela continuam funcionando */
+.settings-segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.settings-segmented label {
+  padding: 0.45rem 1rem;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.settings-segmented label:hover {
+  color: var(--text-main);
+}
+
+.settings-segmented input:checked + label {
+  background-color: var(--brand-600);
+  color: #ffffff;
+}
+
+.settings-segmented input:focus-visible + label {
+  outline: 2px solid var(--settings-accent);
+  outline-offset: 2px;
+}
+
+/* flex-shrink: 0 faz o modal rolar em vez de espremer os cartões */
+.settings-card {
+  flex-shrink: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease;
+}
+
+.settings-card:hover {
+  border-color: var(--brand-500);
+}
+
+.settings-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  cursor: pointer;
+}
+
+.settings-card-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background-color: var(--settings-accent-soft);
+  color: var(--settings-accent);
+}
+
+.settings-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-card-title {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.settings-card-description {
+  font-size: 0.83rem;
+  color: var(--text-soft);
+}
+
+.settings-switch {
+  flex-shrink: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-switch .form-check-input {
+  float: none;
+  margin: 0;
+}
+
+.settings-switch .form-check-input:checked {
+  background-color: var(--brand-500);
+  border-color: var(--brand-500);
+}
+
+.settings-switch .form-check-input:focus {
+  box-shadow: 0 0 0 0.22rem rgba(37, 132, 160, 0.25);
+}
+
+body[data-theme="dark"] .settings-switch .form-check-input:not(:checked) {
+  background-color: var(--surface-2);
+  border-color: #4a6675;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23adc0ca'/%3e%3c/svg%3e");
+}
+
+/* Campos lado a lado; um campo sozinho ocupa a linha inteira */
+.settings-card-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+#settingsModal .form-label {
+  margin-bottom: 0.35rem;
+  font-size: 0.875rem;
+}
+
+#settingsModal .form-control {
+  background-color: var(--surface-1);
+  color: var(--text-main);
+}
+
+body[data-theme="dark"] #settingsModal .form-control {
+  background-color: var(--surface-0);
+}
+
+#settingsModal .form-control::placeholder {
+  color: var(--text-soft);
+  opacity: 0.75;
+}
+
+#settingsModal .form-control.is-invalid {
+  border-color: var(--bs-form-invalid-border-color, #dc3545);
+}
+
+#settingsModal .form-text {
+  color: var(--text-soft);
+}
+
+@media (min-width: 576px) {
+  #settingsModal .modal-dialog {
+    max-width: min(800px, calc(100% - 2rem));
+  }
+}
+
+@media (max-width: 575.98px) {
+  #settingsModal .modal-header,
+  #settingsModal .modal-body,
+  #settingsModal .modal-footer {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .settings-model {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #settingsModal .modal-footer .btn {
+    flex: 1;
   }
 }
