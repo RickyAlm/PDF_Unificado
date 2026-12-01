@@ -1076,7 +1076,6 @@ body[data-theme="dark"] #settingsModal {
 }
 
 #settingsModal .modal-footer {
-  gap: 0.5rem;
   padding: 0.85rem 1.5rem;
   border-color: var(--line-soft);
 }
@@ -1084,16 +1083,6 @@ body[data-theme="dark"] #settingsModal {
 #settingsModal .modal-footer .btn {
   min-width: 104px;
   margin: 0;
-}
-
-#settingsModal .btn-secondary {
-  background-color: transparent;
-  border-color: var(--line-soft);
-  color: var(--text-main);
-}
-
-#settingsModal .btn-secondary:hover {
-  background-color: var(--surface-2);
 }
 
 .settings-model {
