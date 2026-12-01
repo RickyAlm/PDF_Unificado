@@ -2,6 +2,7 @@ import {
   addCustomDate,
   addPageNumbers,
   addPersonalCustomDate,
+  addPersonalCustomVersion,
   addPersonalPageNumbers,
   getProcessingSettings,
   loadOverlayFont,
@@ -40,6 +41,11 @@ export function initPDFMerger(getFiles, getPages, mergeBtn) {
       return;
     }
 
+    if (settings.skipCustomVersionError) {
+      showInvalidPageListAlert('Páginas sem versão inválidas', settings.skipCustomVersionError);
+      return;
+    }
+
     try {
       showProcessingAlert();
 
@@ -69,7 +75,8 @@ export function initPDFMerger(getFiles, getPages, mergeBtn) {
     const font = await loadOverlayFont(mergedPdf);
     const usePersonalPagination = settings.shouldPaginate && settings.overlayStyle === OVERLAY_STYLES.PERSONAL;
     const usePersonalDate = settings.shouldApplyCustomDate && settings.overlayStyle === OVERLAY_STYLES.PERSONAL;
-    const personalFont = (usePersonalPagination || usePersonalDate) ? await loadPersonalFont(mergedPdf) : null;
+    const usePersonalFont = usePersonalPagination || usePersonalDate || settings.shouldApplyCustomVersion;
+    const personalFont = usePersonalFont ? await loadPersonalFont(mergedPdf) : null;
 
     for (const pageRef of selectedPages) {
       const { sourceFileIndex, sourcePageIndex } = pageRef;
@@ -110,6 +117,10 @@ export function initPDFMerger(getFiles, getPages, mergeBtn) {
         } else {
           addCustomDate(newPage, settings.customDate, font);
         }
+      }
+
+      if (settings.shouldApplyCustomVersion && !settings.skipCustomVersionPages.has(currentPageNumber)) {
+        addPersonalCustomVersion(newPage, settings.customVersion, personalFont);
       }
     }
 
