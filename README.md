@@ -1,51 +1,45 @@
-# PDF Tools
+# PDF Unificado
 
-Aplicacao web para:
+Site com duas ferramentas gratuitas:
 
-- Unificar multiplos PDFs em um unico arquivo
-- Converter imagens (JPG, PNG e WEBP) em PDF
+- **Juntar PDFs** em um único arquivo
+- **Imagens para PDF** (JPG, PNG e WEBP)
 
-Tudo roda no navegador, sem upload para servidor.
+Tudo roda no navegador, sem enviar os arquivos para um servidor.
 
 ## Acesso Online
 
-Use diretamente em:
-
-https://rickyalm.github.io/PDF_Unificado/
+- Juntar PDFs: https://rickyalm.github.io/PDF_Unificado/#juntar-pdf
+- Imagens para PDF: https://rickyalm.github.io/PDF_Unificado/#imagens-para-pdf
 
 ## Funcionalidades
 
-### Modo 1: Unificar PDFs
+### Juntar PDFs
 
-- Seleciona varios PDFs por botao ou arrastar e soltar
-- Permite reordenar os arquivos por drag-and-drop
-- Permite visualizar todas as paginas dos PDFs carregados
-- Permite reordenar as paginas livremente por drag-and-drop
-- Permite remover paginas individuais antes da unificacao
-- Permite remover itens individualmente
-- Gera arquivo final com nome personalizado
-- Permite visualizar o PDF gerado antes de baixar
+- Lista com miniatura, número de páginas e tamanho de cada arquivo
+- Ordem dos arquivos por arrastar e soltar ou pelos botões (também no teclado)
+- Organizador para ampliar, reordenar e remover páginas
 
-### Modo 2: Imagens -> PDF
+### Imagens para PDF
 
-- Aceita arquivos JPG, JPEG, PNG e WEBP
-- Suporta selecao por botao e drag-and-drop
-- Permite reordenar imagens antes da conversao
-- Permite remover itens individualmente
-- Converte para PDF com uma imagem por pagina
-- Permite visualizar o PDF gerado antes de baixar
+- Aceita JPG, JPEG, PNG e WEBP
+- Grade com miniaturas e ordem ajustável
+- Uma imagem por página
 
 ### Interface
 
-- Tema claro/escuro com persistencia
-- Layout responsivo (desktop e mobile)
-- Feedback visual de processamento com modais
+- Arquivos podem ser soltos em qualquer lugar da página
+- PDF pronto na própria página, com opções para visualizar, baixar ou voltar e editar
+- Cada ferramenta tem um link próprio
+- Temas claro e escuro, com a escolha salva no navegador
+- Layout para computador e celular
 
 ## Tecnologias
 
 - HTML5, CSS3, JavaScript (ES Modules)
 - Bootstrap 5
 - pdf-lib
+- pdf.js
 - SortableJS
 - SweetAlert2
 - download.js
@@ -75,13 +69,21 @@ https://rickyalm.github.io/PDF_Unificado/
             │   └── imageToPdf.js
             ├── pdf
             │   ├── pdfMerger.js
-            │   └── pdfViewer.js
+            │   ├── pdfRenderer.js
+            │   ├── pdfViewer.js
+            │   └── thumbnailQueue.js
             ├── ui
             │   ├── dragAndDrop.js
+            │   ├── fileList.js
             │   ├── fileManagement.js
+            │   ├── hideConfiguration.js
             │   ├── imageManagement.js
+            │   ├── loading.js
             │   ├── modeSelector.js
-            │   └── themeManager.js
+            │   ├── pageOrganizer.js
+            │   ├── pagination.js
+            │   ├── themeManager.js
+            │   └── workspace.js
             └── utils
                 └── index.js
 ```
@@ -94,9 +96,13 @@ https://rickyalm.github.io/PDF_Unificado/
 git clone https://github.com/RickyAlm/PDF_Unificado.git
 ```
 
-2. Abra src/index.html em um navegador moderno.
+2. Na pasta do projeto, inicie um servidor local (os módulos JavaScript não funcionam abrindo o arquivo direto):
 
-Nao precisa instalar dependencias nem subir servidor.
+```bash
+python3 -m http.server 8000 --directory src
+```
+
+3. Acesse http://localhost:8000. Não é preciso instalar dependências nem gerar build.
 
 ## Privacidade
 

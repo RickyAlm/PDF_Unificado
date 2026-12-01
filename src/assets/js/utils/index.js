@@ -8,3 +8,16 @@ export function formatFileName(name) {
   if (!name.toLowerCase().endsWith('.pdf')) return name + '.pdf';
   return name;
 }
+
+export function pluralize(count, singular, plural) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+export function formatFileSize(bytes) {
+  const kilobytes = bytes / 1024;
+  if (kilobytes < 1024) {
+    return `${Math.max(1, Math.round(kilobytes))} KB`;
+  }
+
+  return `${(kilobytes / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
+}

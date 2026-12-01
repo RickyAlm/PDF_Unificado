@@ -3,10 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDF Tools - Unificador e Conversor de PDF</title>
+  <title>Juntar PDF grátis | PDF Unificado</title>
+  <meta name="description" content="Junte PDFs, organize páginas e transforme imagens em PDF de graça. Tudo acontece no seu navegador, sem enviar seus arquivos e sem cadastro.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://rickyalm.github.io/PDF_Unificado/">
+  <meta property="og:title" content="PDF Unificado: junte PDFs e transforme imagens em PDF">
+  <meta property="og:description" content="Grátis, sem cadastro e sem enviar seus arquivos. Tudo acontece no seu navegador.">
+  <!-- Aplica o tema salvo antes de desenhar a página, para ela não piscar -->
+  <script>
+    (() => {
+      const savedTheme = localStorage.getItem('pdf-unificado-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = savedTheme || (prefersDark ? 'dark' : 'light');
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="shortcut icon" href="assets/img/favicon.ico" type="image/x-icon">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -14,208 +28,386 @@
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
-<body class="app-shell">
-  <div class="container py-5 app-container">
-    <div class="row justify-content-center">
-      <div class="col-lg-8 col-md-10">
-        <div class="card shadow-lg app-card">
+<body>
+  <div id="site">
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 
-          <!-- Header dinâmico -->
-          <div class="card-header bg-primary text-white app-header">
-            <div class="d-flex align-items-center justify-content-between">
-              <div class="d-flex align-items-center">
-                <i id="pdfIcon" class="fas fa-file-pdf me-3 fs-1"></i>
-                <div>
-                  <h1 id="headerTitle" class="h3 mb-0">Unificador de PDF</h1>
-                  <p id="headerSubtitle" class="mb-0">Unifique múltiplos arquivos PDF em um único arquivo</p>
-                </div>
+    <header class="site-header">
+      <div class="wrap site-header-content">
+        <a class="brand" href="#juntar-pdf" data-tool-link>
+          <span class="brand-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+          PDF Unificado
+        </a>
+        <nav class="site-nav" aria-label="Seções da página">
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#vantagens">Vantagens</a>
+          <a href="#duvidas">Dúvidas</a>
+        </nav>
+        <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-label="Mudar tema">
+          <i class="fas fa-moon" aria-hidden="true"></i>
+          <i class="fas fa-sun" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <main id="conteudo" tabindex="-1">
+      <div class="wrap tools">
+        <nav class="tool-switch" aria-label="Ferramentas">
+          <a href="#juntar-pdf" data-tool-link aria-current="page"><i class="fas fa-file-pdf" aria-hidden="true"></i>Juntar PDFs</a>
+          <a href="#imagens-para-pdf" data-tool-link><i class="fas fa-images" aria-hidden="true"></i>Imagens para PDF</a>
+        </nav>
+
+      <section class="tool" id="mergeTool" aria-labelledby="mergeToolTitle">
+        <div class="tool-heading">
+          <span class="tool-icon" aria-hidden="true"><i class="fas fa-file-pdf"></i></span>
+          <h1 id="mergeToolTitle">Junte seus PDFs em um só arquivo</h1>
+          <p>Escolha a ordem dos arquivos, organize as páginas e baixe tudo em um único PDF.</p>
+        </div>
+
+        <!-- Tela inicial: nenhum arquivo -->
+        <div data-view="empty">
+          <input type="file" id="pdfInput" class="visually-hidden" multiple accept=".pdf,application/pdf">
+          <label for="pdfInput" class="dropzone">
+            <span class="dropzone-icon" aria-hidden="true"><i class="fas fa-cloud-arrow-up"></i></span>
+            <span class="dropzone-title">Arraste seus PDFs para cá</span>
+            <span class="dropzone-or">ou</span>
+            <span class="btn btn-primary btn-lg"><i class="fas fa-plus me-2" aria-hidden="true"></i>Escolher PDFs</span>
+            <span class="dropzone-hint">Você pode escolher vários arquivos de uma vez</span>
+          </label>
+          <ul class="trust-list">
+            <li><i class="fas fa-shield-halved" aria-hidden="true"></i>Seus arquivos não saem do seu dispositivo</li>
+            <li><i class="fas fa-user-check" aria-hidden="true"></i>Sem cadastro</li>
+            <li><i class="fas fa-droplet-slash" aria-hidden="true"></i>Sem marca d'água</li>
+          </ul>
+        </div>
+
+        <!-- Edição: lista de arquivos e resumo -->
+        <div class="workspace" data-view="edit" hidden>
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Seus PDFs</h2>
+                <p class="panel-subtitle" id="filesSummary"></p>
               </div>
-              <div class="theme-toggle-wrapper">
-                <input type="checkbox" id="themeToggle" class="theme-toggle-checkbox" aria-label="Alternar tema claro/escuro">
-                <label for="themeToggle" class="theme-toggle-label">
-                  <i class="fas fa-sun theme-icon-sun"></i>
-                  <i class="fas fa-moon theme-icon-moon"></i>
-                  <span class="theme-toggle-slider"></span>
-                </label>
+              <div class="panel-actions">
+                <button type="button" class="btn btn-quiet" data-action="clear"><i class="fas fa-trash-alt me-2" aria-hidden="true"></i>Limpar</button>
+                <button type="button" class="btn btn-outline-primary" data-action="add"><i class="fas fa-plus me-2" aria-hidden="true"></i>Adicionar PDFs</button>
               </div>
             </div>
+            <p class="panel-tip"><i class="fas fa-up-down-left-right" aria-hidden="true"></i>Arraste ou use as setas para mudar a ordem.</p>
+            <ol class="file-list" id="fileNames"></ol>
           </div>
 
-          <div class="card-body p-4">
-
-            <!-- Tabs de seleção de modo -->
-            <ul class="nav nav-tabs mode-tabs mb-4" role="tablist">
-              <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="merge-tab-btn"
-                        data-bs-toggle="tab" data-bs-target="#merge-tab"
-                        data-mode-tab="merge" type="button" role="tab"
-                        aria-controls="merge-tab" aria-selected="true">
-                  <i class="fas fa-file-contract me-2"></i>Unificar PDFs
-                </button>
-              </li>
-              <li class="nav-item" role="presentation">
-                <button class="nav-link" id="convert-tab-btn"
-                        data-bs-toggle="tab" data-bs-target="#convert-tab"
-                        data-mode-tab="convert" type="button" role="tab"
-                        aria-controls="convert-tab" aria-selected="false">
-                  <i class="fas fa-images me-2"></i>Imagens → PDF
-                </button>
-              </li>
-            </ul>
-
-            <div class="tab-content">
-
-              <!-- ======================== -->
-              <!-- TAB: UNIFICAR PDFs       -->
-              <!-- ======================== -->
-              <div class="tab-pane fade show active" id="merge-tab" role="tabpanel" aria-labelledby="merge-tab-btn">
-
-                <div class="text-center mb-4">
-                  <i class="fas fa-file-import fs-1 text-primary mb-3"></i>
-                  <h2 class="h4 text-select-pdf">Selecione seus arquivos PDF</h2>
-                  <p class="text-muted">Arraste e solte ou clique para selecionar múltiplos PDFs</p>
-                </div>
-
-                <div class="dropzone p-4 mb-4 text-center border-2 border-dashed rounded" id="dropzone">
-                  <input type="file" id="pdfInput" class="d-none" multiple accept=".pdf">
-                  <label for="pdfInput" class="btn btn-primary btn-lg">
-                    <i class="fas fa-folder-open me-2"></i>Selecionar Arquivos PDF
-                  </label>
-                  <div class="mt-3" id="fileNames"></div>
-                </div>
-
-                <div class="mb-3">
-                  <label for="pdfName" class="form-label">Nome do PDF unificado</label>
-                  <input type="text" class="form-control" id="pdfName" placeholder="Ex: documento_unificado">
-                  <div class="form-text">O arquivo será salvo com a extensão .pdf automaticamente</div>
-                </div>
-
-                <div class="d-flex justify-content-between mb-3">
-                  <button id="settingsBtn" class="btn btn-outline-primary settings-trigger d-none" data-bs-toggle="modal" data-bs-target="#settingsModal">
-                    <i class="fas fa-cog me-2"></i>Configurações
-                  </button>
-                </div>
-
-                <div class="d-grid">
-                  <button id="organizePagesBtn" type="button" class="btn btn-outline-primary btn-lg mb-2" disabled>
-                    <i class="fas fa-table-cells-large me-2"></i>Organizar paginas
-                  </button>
-                  <button id="mergeBtn" class="btn btn-success btn-lg" onclick="mergePDFs()" disabled>
-                    <i class="fas fa-file-contract me-2"></i>Unificar PDFs
-                  </button>
-                </div>
-
-                <div class="mt-4">
-                  <div class="d-flex align-items-center text-muted">
-                    <i class="fas fa-info-circle me-2"></i>
-                    <small>Seus arquivos não são enviados para nenhum servidor. Todo o processamento é feito no seu navegador.</small>
-                  </div>
-                </div>
+          <aside class="panel summary" aria-label="Arquivo final">
+            <h2 class="panel-title">Arquivo final</h2>
+            <div>
+              <label for="pdfName" class="form-label">Nome do arquivo</label>
+              <div class="name-field">
+                <input type="text" class="form-control" id="pdfName" placeholder="pdf_unificado" autocomplete="off" aria-describedby="pdfNameSuffix">
+                <span id="pdfNameSuffix">.pdf</span>
               </div>
+            </div>
+            <div>
+              <button type="button" id="organizePagesBtn" class="btn btn-outline-primary w-100" disabled>
+                <i class="fas fa-table-cells-large me-2" aria-hidden="true"></i>Organizar páginas
+              </button>
+              <p class="summary-tip" id="customOrderNote" hidden>As páginas estão em uma ordem personalizada. Mudar a ordem dos arquivos agrupa as páginas por arquivo de novo.</p>
+            </div>
+            <button type="button" id="settingsBtn" class="btn btn-outline-primary settings-trigger d-none" data-bs-toggle="modal" data-bs-target="#settingsModal">
+              <i class="fas fa-sliders me-2" aria-hidden="true"></i>Configurações
+            </button>
+            <button type="button" id="mergeBtn" class="btn btn-primary btn-lg" disabled>
+              <i class="fas fa-layer-group me-2" aria-hidden="true"></i><span id="mergeBtnLabel">Juntar PDFs</span>
+            </button>
+            <p class="summary-note"><i class="fas fa-lock" aria-hidden="true"></i>Tudo é feito no seu navegador, sem enviar seus arquivos.</p>
+          </aside>
+        </div>
 
-              <!-- ======================== -->
-              <!-- TAB: IMAGENS → PDF       -->
-              <!-- ======================== -->
-              <div class="tab-pane fade" id="convert-tab" role="tabpanel" aria-labelledby="convert-tab-btn">
+        <!-- Resultado: PDF pronto -->
+        <div class="panel result" data-view="result" hidden>
+          <span class="result-icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+          <h2 tabindex="-1" data-result-title>Seu PDF está pronto</h2>
+          <div class="result-file">
+            <i class="fas fa-file-pdf" aria-hidden="true"></i>
+            <div>
+              <strong data-result-name></strong>
+              <span data-result-details></span>
+            </div>
+          </div>
+          <div class="result-actions">
+            <button type="button" class="btn btn-primary btn-lg" data-action="download"><i class="fas fa-download me-2" aria-hidden="true"></i>Baixar PDF</button>
+            <button type="button" class="btn btn-outline-primary btn-lg" data-action="preview"><i class="fas fa-eye me-2" aria-hidden="true"></i>Visualizar</button>
+          </div>
+          <div class="result-links">
+            <button type="button" class="btn btn-quiet" data-action="edit"><i class="fas fa-arrow-left me-2" aria-hidden="true"></i>Voltar e editar</button>
+            <button type="button" class="btn btn-quiet" data-action="restart"><i class="fas fa-rotate-right me-2" aria-hidden="true"></i>Começar de novo</button>
+          </div>
+        </div>
+      </section>
 
-                <div class="text-center mb-4">
-                  <i class="fas fa-images fs-1 text-primary mb-3"></i>
-                  <h2 class="h4 text-select-pdf">Selecione suas imagens</h2>
-                  <p class="text-muted">Formatos aceitos: JPG, PNG e WEBP — cada imagem vira uma página do PDF</p>
-                </div>
+      <section class="tool" id="imageTool" aria-labelledby="imageToolTitle" hidden>
+        <div class="tool-heading">
+          <span class="tool-icon" aria-hidden="true"><i class="fas fa-images"></i></span>
+          <h1 id="imageToolTitle">Transforme suas imagens em PDF</h1>
+          <p>Coloque suas imagens na ordem certa e crie um PDF com uma imagem por página.</p>
+        </div>
 
-                <div class="dropzone p-4 mb-4 text-center border-2 border-dashed rounded" id="imageDropzone">
-                  <input type="file" id="imageInput" class="d-none" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-                  <label for="imageInput" class="btn btn-primary btn-lg">
-                    <i class="fas fa-folder-open me-2"></i>Selecionar Imagens
-                  </label>
-                  <p class="text-muted mt-2 mb-0"><small>ou arraste e solte as imagens aqui</small></p>
-                  <div class="mt-2" id="imageFileNames"></div>
-                </div>
+        <!-- Tela inicial: nenhum arquivo -->
+        <div data-view="empty">
+          <input type="file" id="imageInput" class="visually-hidden" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          <label for="imageInput" class="dropzone">
+            <span class="dropzone-icon" aria-hidden="true"><i class="fas fa-cloud-arrow-up"></i></span>
+            <span class="dropzone-title">Arraste suas imagens para cá</span>
+            <span class="dropzone-or">ou</span>
+            <span class="btn btn-primary btn-lg"><i class="fas fa-plus me-2" aria-hidden="true"></i>Escolher imagens</span>
+            <span class="dropzone-hint">JPG, PNG ou WEBP. Você pode escolher várias de uma vez</span>
+          </label>
+          <ul class="trust-list">
+            <li><i class="fas fa-shield-halved" aria-hidden="true"></i>Seus arquivos não saem do seu dispositivo</li>
+            <li><i class="fas fa-user-check" aria-hidden="true"></i>Sem cadastro</li>
+            <li><i class="fas fa-droplet-slash" aria-hidden="true"></i>Sem marca d'água</li>
+          </ul>
+        </div>
 
-                <div class="mb-3">
-                  <label for="convertPdfName" class="form-label">Nome do PDF gerado</label>
-                  <input type="text" class="form-control" id="convertPdfName" placeholder="Ex: minhas_imagens">
-                  <div class="form-text">O arquivo será salvo com a extensão .pdf automaticamente</div>
-                </div>
-
-                <div class="d-flex justify-content-between mb-3">
-                  <button id="convertSettingsBtn" class="btn btn-outline-primary settings-trigger d-none" data-bs-toggle="modal" data-bs-target="#settingsModal">
-                    <i class="fas fa-cog me-2"></i>Configurações
-                  </button>
-                </div>
-
-                <div class="d-grid">
-                  <button id="convertBtn" class="btn btn-success btn-lg" onclick="convertImagesToPDF()" disabled>
-                    <i class="fas fa-file-image me-2"></i>Converter para PDF
-                  </button>
-                </div>
-
-                <div class="mt-4">
-                  <div class="d-flex align-items-center text-muted">
-                    <i class="fas fa-info-circle me-2"></i>
-                    <small>Processamento 100% local. Nenhuma imagem é enviada para servidores externos.</small>
-                  </div>
-                </div>
+        <!-- Edição: lista de arquivos e resumo -->
+        <div class="workspace" data-view="edit" hidden>
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Suas imagens</h2>
+                <p class="panel-subtitle" id="imagesSummary"></p>
               </div>
+              <div class="panel-actions">
+                <button type="button" class="btn btn-quiet" data-action="clear"><i class="fas fa-trash-alt me-2" aria-hidden="true"></i>Limpar</button>
+                <button type="button" class="btn btn-outline-primary" data-action="add"><i class="fas fa-plus me-2" aria-hidden="true"></i>Adicionar imagens</button>
+              </div>
+            </div>
+            <p class="panel-tip"><i class="fas fa-up-down-left-right" aria-hidden="true"></i>Arraste ou use as setas para mudar a ordem.</p>
+            <ol class="file-list file-list-grid" id="imageFileNames"></ol>
+          </div>
 
-            </div><!-- /tab-content -->
-          </div><!-- /card-body -->
-        </div><!-- /card -->
+          <aside class="panel summary" aria-label="Arquivo final">
+            <h2 class="panel-title">Arquivo final</h2>
+            <div>
+              <label for="convertPdfName" class="form-label">Nome do arquivo</label>
+              <div class="name-field">
+                <input type="text" class="form-control" id="convertPdfName" placeholder="imagens_convertidas" autocomplete="off" aria-describedby="convertPdfNameSuffix">
+                <span id="convertPdfNameSuffix">.pdf</span>
+              </div>
+            </div>
+            <button type="button" id="convertSettingsBtn" class="btn btn-outline-primary settings-trigger d-none" data-bs-toggle="modal" data-bs-target="#settingsModal">
+              <i class="fas fa-sliders me-2" aria-hidden="true"></i>Configurações
+            </button>
+            <button type="button" id="convertBtn" class="btn btn-primary btn-lg" disabled>
+              <i class="fas fa-file-pdf me-2" aria-hidden="true"></i>Criar PDF
+            </button>
+            <p class="summary-note"><i class="fas fa-lock" aria-hidden="true"></i>Tudo é feito no seu navegador, sem enviar seus arquivos.</p>
+          </aside>
+        </div>
+
+        <!-- Resultado: PDF pronto -->
+        <div class="panel result" data-view="result" hidden>
+          <span class="result-icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+          <h2 tabindex="-1" data-result-title>Seu PDF está pronto</h2>
+          <div class="result-file">
+            <i class="fas fa-file-pdf" aria-hidden="true"></i>
+            <div>
+              <strong data-result-name></strong>
+              <span data-result-details></span>
+            </div>
+          </div>
+          <div class="result-actions">
+            <button type="button" class="btn btn-primary btn-lg" data-action="download"><i class="fas fa-download me-2" aria-hidden="true"></i>Baixar PDF</button>
+            <button type="button" class="btn btn-outline-primary btn-lg" data-action="preview"><i class="fas fa-eye me-2" aria-hidden="true"></i>Visualizar</button>
+          </div>
+          <div class="result-links">
+            <button type="button" class="btn btn-quiet" data-action="edit"><i class="fas fa-arrow-left me-2" aria-hidden="true"></i>Voltar e editar</button>
+            <button type="button" class="btn btn-quiet" data-action="restart"><i class="fas fa-rotate-right me-2" aria-hidden="true"></i>Começar de novo</button>
+          </div>
+        </div>
+      </section>
       </div>
+
+      <section class="section section-tinted" id="como-funciona" aria-labelledby="howTitle">
+        <div class="wrap">
+          <div class="section-heading">
+            <h2 id="howTitle">Como funciona</h2>
+            <p>Três passos, sem instalar nada.</p>
+          </div>
+          <ol class="steps">
+            <li class="step">
+              <span class="step-number" aria-hidden="true">1</span>
+              <h3>Adicione os arquivos</h3>
+              <p>Escolha no seu dispositivo ou arraste PDFs ou imagens para a página.</p>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">2</span>
+              <h3>Organize do seu jeito</h3>
+              <p>Mude a ordem dos arquivos. Nos PDFs, você também pode reordenar e remover páginas.</p>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">3</span>
+              <h3>Gere e baixe</h3>
+              <p>Dê um nome ao arquivo, confira o resultado e baixe seu PDF.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section" id="vantagens" aria-labelledby="featuresTitle">
+        <div class="wrap">
+          <div class="section-heading">
+            <h2 id="featuresTitle">Simples de usar, cuidadoso com seus arquivos</h2>
+            <p>O essencial para montar seu PDF, sem complicação.</p>
+          </div>
+          <ul class="features">
+            <li class="feature">
+              <span class="feature-icon" aria-hidden="true"><i class="fas fa-shield-halved"></i></span>
+              <h3>Privado</h3>
+              <p>Seus documentos são processados no seu navegador e não são enviados para nenhum servidor.</p>
+            </li>
+            <li class="feature">
+              <span class="feature-icon" aria-hidden="true"><i class="fas fa-table-cells-large"></i></span>
+              <h3>Controle página por página</h3>
+              <p>Veja as páginas dos seus PDFs, amplie, mude a ordem e tire as que não precisa.</p>
+            </li>
+            <li class="feature">
+              <span class="feature-icon" aria-hidden="true"><i class="fas fa-gift"></i></span>
+              <h3>Grátis e sem marca d'água</h3>
+              <p>Use sem pagar e sem criar conta. Seu PDF sai sem nenhuma marca nossa.</p>
+            </li>
+            <li class="feature">
+              <span class="feature-icon" aria-hidden="true"><i class="fas fa-code"></i></span>
+              <h3>Código aberto</h3>
+              <p>O projeto é público, e qualquer pessoa pode conferir como ele funciona.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section section-tinted" id="duvidas" aria-labelledby="faqTitle">
+        <div class="wrap wrap-narrow">
+          <div class="section-heading">
+            <h2 id="faqTitle">Dúvidas frequentes</h2>
+          </div>
+          <details class="faq-item">
+            <summary>Meus arquivos são enviados para algum servidor?<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+            <p>Não. Os arquivos são abertos e processados no seu próprio navegador. A internet é usada só para carregar a página e os recursos de que ela precisa para funcionar.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Existe limite de tamanho ou de quantidade?<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+            <p>Não definimos um limite, mas arquivos muito grandes dependem da memória do seu dispositivo. Se ficar lento, use menos arquivos por vez.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Posso reordenar ou remover páginas dos PDFs?<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+            <p>Sim. Depois de adicionar os PDFs, clique em <strong>Organizar páginas</strong>. Os arquivos originais não são alterados.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Posso usar PDFs protegidos por senha?<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+            <p>Ainda não. Se você tiver permissão, salve uma cópia sem senha e adicione essa cópia.</p>
+          </details>
+          <details class="faq-item">
+            <summary>O que acontece com as imagens no PDF?<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+            <p>Cada imagem vira uma página com as mesmas proporções. Elas são salvas em JPG com qualidade de 92%, por isso pode haver uma pequena perda. Áreas transparentes ficam brancas.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Meus arquivos ficam salvos no site?<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+            <p>Não. A lista some quando você fecha ou recarrega a página, então baixe seu PDF antes de sair.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap site-footer-content">
+        <div>
+          <a class="brand" href="#juntar-pdf" data-tool-link>
+            <span class="brand-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+            PDF Unificado
+          </a>
+          <p>Ferramentas de PDF gratuitas que funcionam no seu navegador.</p>
+        </div>
+        <nav aria-label="Ferramentas no rodapé">
+          <h2>Ferramentas</h2>
+          <a href="#juntar-pdf" data-tool-link>Juntar PDFs</a>
+          <a href="#imagens-para-pdf" data-tool-link>Imagens para PDF</a>
+        </nav>
+        <nav aria-label="Ajuda e projeto">
+          <h2>Saiba mais</h2>
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#duvidas">Dúvidas frequentes</a>
+          <a href="https://github.com/RickyAlm/PDF_Unificado" target="_blank" rel="noopener">Código no GitHub</a>
+        </nav>
+      </div>
+      <p class="wrap site-footer-note">Projeto de código aberto sob a licença MIT.</p>
+    </footer>
+  </div>
+
+  <p class="visually-hidden" id="liveStatus" role="status"></p>
+
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-overlay-content">
+      <i class="fas fa-cloud-arrow-up"></i>
+      <span data-drop-message></span>
     </div>
   </div>
 
-  <div class="modal fade" id="pageOrganizerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
-      <div class="modal-content organizer-modal-content">
+  <div class="loading-overlay d-none" id="globalLoadingOverlay">
+    <div class="loading-box">
+      <div class="spinner-border" aria-hidden="true"></div>
+      <p id="globalLoadingMessage" role="status"></p>
+    </div>
+  </div>
+
+  <!-- Organizador de páginas -->
+  <div class="modal fade" id="pageOrganizerModal" tabindex="-1" aria-labelledby="pageOrganizerTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Organizar páginas</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <div>
+            <h5 class="modal-title" id="pageOrganizerTitle">Organizar páginas</h5>
+            <p class="settings-subtitle">Arraste para mudar a ordem, amplie para conferir ou remova o que não precisa.</p>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
-        <div class="modal-body organizer-modal-body">
-          <p class="text-muted mb-3">Arraste as páginas para definir a ordem final do PDF.</p>
+        <div class="modal-body">
           <div id="organizerGrid" class="organizer-grid"></div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" id="resetPageOrderBtn" class="btn btn-danger">Redefinir</button>
-          <button type="button" id="applyPageOrderBtn" class="btn btn-primary">Aplicar ordem</button>
+          <button type="button" id="resetPageOrderBtn" class="btn btn-quiet me-auto">
+            <i class="fas fa-rotate-left me-2" aria-hidden="true"></i>Desfazer alterações
+          </button>
+          <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" id="applyPageOrderBtn" class="btn btn-primary">Aplicar</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="modal fade" id="pagePreviewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content page-preview-modal-content">
-        <div class="modal-header page-preview-modal-header">
-          <h5 class="modal-title" id="pagePreviewTitle">Visualizacao da pagina</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+  <!-- Página ampliada -->
+  <div class="modal fade" id="pagePreviewModal" tabindex="-1" aria-labelledby="pagePreviewTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="pagePreviewTitle">Página ampliada</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
-        <div class="modal-body page-preview-modal-body">
-          <img id="pagePreviewImage" class="page-preview-image" alt="Pagina ampliada">
+        <div class="modal-body">
+          <img id="pagePreviewImage" class="page-preview-image" alt="">
         </div>
-        <div class="modal-footer page-preview-modal-footer">
-          <button type="button" id="pagePreviewPrevBtn" class="btn btn-outline-light">
-            <i class="fas fa-chevron-left me-2"></i>Anterior
+        <div class="modal-footer">
+          <button type="button" id="pagePreviewPrevBtn" class="btn btn-outline-primary">
+            <i class="fas fa-chevron-left me-2" aria-hidden="true"></i>Anterior
           </button>
-          <button type="button" id="pagePreviewNextBtn" class="btn btn-outline-light">
-            Proxima<i class="fas fa-chevron-right ms-2"></i>
+          <button type="button" id="pagePreviewNextBtn" class="btn btn-outline-primary">
+            Próxima<i class="fas fa-chevron-right ms-2" aria-hidden="true"></i>
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="globalLoadingOverlay" class="global-loading-overlay d-none" aria-hidden="true">
-    <div class="global-loading-box">
-      <div class="spinner-border text-light" role="status" aria-hidden="true"></div>
-      <p class="mb-0 mt-3">Carregando organizador...</p>
-    </div>
-  </div>
-
-  <!-- Modal de configurações (modo unificar) -->
+  <!-- Configurações avançadas -->
   <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">

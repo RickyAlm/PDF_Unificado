@@ -29,36 +29,21 @@ class ThemeManager {
     document.body.setAttribute('data-theme', theme);
     this.currentTheme = theme;
     this.updateToggleIcon();
-    this.updateCardShadow(theme);
-  }
-
-  updateCardShadow(theme) {
-    const card = document.querySelector('.card');
-    if (!card) {
-      console.warn('Card element not found in DOM');
-      return;
-    }
-    
-    if (theme === 'light') {
-      card.classList.add('shadow-lg');
-    } else {
-      card.classList.remove('shadow-lg');
-    }
   }
 
   getSwalConfig(userConfig = {}) {
     const isDark = this.currentTheme === 'dark';
 
     const baseConfig = isDark ? {
-      background: '#2d2d2d',
-      color: '#e9ecef',
-      confirmButtonColor: '#0d6efd',
-      cancelButtonColor: '#6c757d'
+      background: '#17242c',
+      color: '#e7f0f4',
+      confirmButtonColor: '#1d6f88',
+      cancelButtonColor: '#4a6675'
     } : {
       background: '#ffffff',
-      color: '#212529',
-      confirmButtonColor: '#0d6efd',
-      cancelButtonColor: '#6c757d'
+      color: '#1b2a32',
+      confirmButtonColor: '#1d6f88',
+      cancelButtonColor: '#5f717b'
     };
 
     return { ...baseConfig, ...userConfig };
@@ -73,7 +58,7 @@ class ThemeManager {
   setupToggleButton() {
     const toggleBtn = document.getElementById('themeToggle');
     if (toggleBtn) {
-      toggleBtn.addEventListener('change', () => this.toggleTheme());
+      toggleBtn.addEventListener('click', () => this.toggleTheme());
     }
   }
 
@@ -81,11 +66,9 @@ class ThemeManager {
     const toggleBtn = document.getElementById('themeToggle');
 
     if (toggleBtn) {
-      if (this.currentTheme === 'dark') {
-        toggleBtn.checked = true;
-      } else {
-        toggleBtn.checked = false;
-      }
+      const label = this.currentTheme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro';
+      toggleBtn.setAttribute('aria-label', label);
+      toggleBtn.title = label;
     }
   }
 }

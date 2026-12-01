@@ -9,11 +9,11 @@ import {
   loadPersonalFont,
   OVERLAY_STYLES
 } from '../ui/pagination.js';
+import { hideLoading, showLoading } from '../ui/loading.js';
 import { validateFileName, formatFileName } from '../utils/index.js';
-import { previewPDF } from './pdfViewer.js';
 
-export function initPDFMerger(getFiles, getPages, mergeBtn) {
-  window.mergePDFs = async function() {
+export function initPDFMerger(getFiles, getPages, mergeBtn, workspace) {
+  mergeBtn.addEventListener('click', async () => {
     const inputFiles = getFiles();
     const selectedPages = getPages();
     const pdfNameInput = document.getElementById('pdfName');
@@ -47,7 +47,7 @@ export function initPDFMerger(getFiles, getPages, mergeBtn) {
     }
 
     try {
-      showProcessingAlert();
+      await showLoading('Juntando seus PDFs…');
 
       const { mergedPdfBytes, totalPages } = await processPDFs(
         inputFiles,
@@ -55,11 +55,13 @@ export function initPDFMerger(getFiles, getPages, mergeBtn) {
         settings
       );
 
-      showSuccessAlert(inputFiles.length, totalPages, mergedPdfBytes, pdfName);
+      hideLoading();
+      workspace.showResult({ bytes: mergedPdfBytes, fileName: pdfName, pageCount: totalPages });
     } catch (error) {
+      hideLoading();
       handleMergeError(error);
     }
-  };
+  });
 
   async function processPDFs(files, selectedPages, settings) {
     const mergedPdf = await PDFLib.PDFDocument.create();
@@ -131,7 +133,7 @@ export function initPDFMerger(getFiles, getPages, mergeBtn) {
   function showInvalidNameAlert() {
     showThemedSwal({
       icon: 'error',
-      title: 'Nome inválido',
+      title: 'Nome de arquivo inválido',
       text: 'O nome não pode conter: / \\ : * ? " < > |'
     });
   }
@@ -147,44 +149,8 @@ export function initPDFMerger(getFiles, getPages, mergeBtn) {
   function showNoFilesAlert() {
     showThemedSwal({
       icon: 'warning',
-      title: 'Oops...',
-      text: 'Selecione pelo menos um arquivo PDF!'
-    });
-  }
-
-  function showProcessingAlert() {
-    showThemedSwal({
-      title: 'Processando...',
-      html: 'Unificando seus arquivos PDF. Por favor, aguarde.',
-      allowOutsideClick: false,
-      didOpen: () => Swal.showLoading()
-    });
-  }
-
-  function showSuccessAlert(fileCount, pageCount, pdfBytes, pdfName) {
-    Swal.close();
-    showThemedSwal({
-      icon: 'success',
-      title: 'Pronto!',
-      html: `Seu PDF com ${fileCount} arquivo(s) unificado(s) e ${pageCount} páginas está pronto.<br><br>
-            <div class="d-flex justify-content-center gap-2">
-              <button id="previewBtn" class="btn btn-outline-primary">
-                <i class="fas fa-eye me-2"></i>Visualizar
-              </button>
-            </div>`,
-      confirmButtonColor: '#198754',
-      confirmButtonText: '<i class="fas fa-download me-2"></i>Download',
-      showCancelButton: true,
-      cancelButtonText: 'Fechar',
-      didOpen: () => {
-        document.getElementById('previewBtn').addEventListener('click', () => {
-          previewPDF(pdfBytes);
-        });
-      }
-    }).then((result) => {
-      if (result.isConfirmed) {
-        download(pdfBytes, pdfName, "application/pdf");
-      }
+      title: 'Nenhum PDF selecionado',
+      text: 'Adicione pelo menos um PDF para continuar.'
     });
   }
 
@@ -192,8 +158,8 @@ export function initPDFMerger(getFiles, getPages, mergeBtn) {
     console.error('Erro ao unificar PDFs:', error);
     showThemedSwal({
       icon: 'error',
-      title: 'Erro',
-      text: 'Ocorreu um erro ao processar os arquivos. Verifique se todos são PDFs válidos.'
+      title: 'Não foi possível gerar o PDF',
+      text: 'Verifique se todos os arquivos são PDFs válidos e tente de novo.'
     });
   }
 }

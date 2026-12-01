@@ -1,8 +1,13 @@
-import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.5.136/pdf.min.mjs';
+import { renderPageImage } from '../pdf/pdfRenderer.js';
+import {
+  deprioritizeThumbnail,
+  getReadyThumbnail,
+  prioritizeThumbnail,
+  requestThumbnail
+} from '../pdf/thumbnailQueue.js';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.5.136/pdf.worker.min.mjs';
-
-const THUMBNAIL_WIDTH = 180;
+// Começa a desenhar um pouco antes de a página aparecer na tela
+const PRELOAD_MARGIN = '300px 0px';
 const PREVIEW_WIDTH = 1100;
 
 export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, applyBtn, resetBtn, handlers) {
@@ -13,22 +18,40 @@ export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, appl
   const previewTitle = document.getElementById('pagePreviewTitle');
   const previewPrevBtn = document.getElementById('pagePreviewPrevBtn');
   const previewNextBtn = document.getElementById('pagePreviewNextBtn');
-  const globalLoadingOverlay = document.getElementById('globalLoadingOverlay');
-  const thumbnailCache = new Map();
+  const cardsById = new Map();
   const previewCache = new Map();
-  const documentCache = new Map();
   let workingPages = [];
   let initialPagesSnapshot = [];
   let previewPageId = null;
 
-  function updateApplyState() {
+  // A posição na tela só define a prioridade. Cada cartão recebe a miniatura assim que ela fica pronta.
+  const visibilityObserver = new IntersectionObserver((entries) => {
+    entries.forEach(({ target, isIntersecting }) => {
+      const page = initialPagesSnapshot.find(({ id }) => id === Number(target.dataset.id));
+
+      if (!page) {
+        return;
+      }
+
+      const updatePriority = isIntersecting ? prioritizeThumbnail : deprioritizeThumbnail;
+      updatePriority(page.fileRef, page.sourcePageIndex);
+    });
+  }, { root: modalElement.querySelector('.modal-body'), rootMargin: PRELOAD_MARGIN });
+
+  // Mostra as páginas na ordem atual, reaproveitando os cartões já criados
+  function renderGrid() {
+    organizerGrid.replaceChildren(...workingPages.map(page => cardsById.get(page.id)));
+    updateGridState();
+  }
+
+  function updateGridState() {
     applyBtn.disabled = workingPages.length === 0;
+    refreshGridOrderLabels();
   }
 
   if (window.Sortable) {
     new window.Sortable(organizerGrid, {
       animation: 0,
-      ghostClass: 'sortable-ghost',
       swapThreshold: 0.74,
       invertSwap: true,
       invertedSwapThreshold: 0.82,
@@ -54,37 +77,22 @@ export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, appl
     });
   }
 
-  organizeBtn.addEventListener('click', async () => {
-    setOrganizerLoadingState(organizeBtn, true);
-    setGlobalLoadingState(globalLoadingOverlay, true);
-
-    try {
-      workingPages = handlers.getOrganizerPages().map(page => ({ ...page }));
-      initialPagesSnapshot = workingPages.map(page => ({ ...page }));
-      await renderGrid(organizerGrid, workingPages, thumbnailCache, documentCache);
-      updateApplyState();
-      bootstrapModal.show();
-    } catch (error) {
-      console.error('Erro ao abrir organizador de paginas:', error);
-      showThemedSwal({
-        icon: 'error',
-        title: 'Erro ao organizar paginas',
-        text: 'Nao foi possivel abrir o organizador agora. Tente novamente.'
-      });
-    } finally {
-      setOrganizerLoadingState(organizeBtn, false);
-      setGlobalLoadingState(globalLoadingOverlay, false);
-    }
+  organizeBtn.addEventListener('click', () => {
+    initialPagesSnapshot = handlers.getOrganizerPages();
+    workingPages = [...initialPagesSnapshot];
+    workingPages.forEach(page => cardsById.set(page.id, createCard(page)));
+    renderGrid();
+    cardsById.forEach(card => visibilityObserver.observe(card));
+    bootstrapModal.show();
   });
 
-  resetBtn.addEventListener('click', async () => {
+  resetBtn.addEventListener('click', () => {
     if (initialPagesSnapshot.length === 0) {
       return;
     }
 
-    workingPages = initialPagesSnapshot.map(page => ({ ...page }));
-    await renderGrid(organizerGrid, workingPages, thumbnailCache, documentCache);
-    updateApplyState();
+    workingPages = [...initialPagesSnapshot];
+    renderGrid();
   });
 
   organizerGrid.addEventListener('click', async (event) => {
@@ -103,14 +111,18 @@ export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, appl
         previewModal.hide();
       }
 
-      await renderGrid(organizerGrid, workingPages, thumbnailCache, documentCache);
-      updateApplyState();
+      cardsById.get(pageId).remove();
+      updateGridState();
+
+      // Permite remover várias páginas seguidas pelo teclado
+      const nextCard = organizerGrid.children[Math.min(pageIndex, workingPages.length - 1)];
+      nextCard?.querySelector('.organizer-remove-btn').focus({ preventScroll: true });
 
       if (workingPages.length === 0) {
         showThemedSwal({
           icon: 'info',
-          title: 'Sem paginas selecionadas',
-          text: 'Remocao concluida. Adicione novas paginas ou clique em Redefinir para continuar.'
+          title: 'Todas as páginas foram removidas',
+          text: 'Clique em Desfazer alterações para recuperá-las.'
         });
       }
 
@@ -130,8 +142,8 @@ export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, appl
     if (workingPages.length === 0) {
       showThemedSwal({
         icon: 'warning',
-        title: 'Nenhuma pagina para aplicar',
-        text: 'Mantenha ao menos uma pagina ou clique em Redefinir.'
+        title: 'Nenhuma página selecionada',
+        text: 'Mantenha pelo menos uma página ou clique em Desfazer alterações.'
       });
       return;
     }
@@ -142,11 +154,14 @@ export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, appl
   });
 
   modalElement.addEventListener('hidden.bs.modal', () => {
+    visibilityObserver.disconnect();
+    initialPagesSnapshot.forEach(page => deprioritizeThumbnail(page.fileRef, page.sourcePageIndex));
     workingPages = [];
     initialPagesSnapshot = [];
     previewPageId = null;
-    updateApplyState();
-    organizerGrid.innerHTML = '';
+    cardsById.clear();
+    previewCache.clear();
+    organizerGrid.replaceChildren();
   });
 
   previewModalElement.addEventListener('hidden.bs.modal', () => {
@@ -188,7 +203,7 @@ export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, appl
 
     const page = workingPages[pageIndex];
     previewPageId = page.id;
-    previewTitle.textContent = `${page.fileLabel} - pagina ${page.sourcePageIndex + 1}`;
+    previewTitle.textContent = `${page.fileLabel} · página ${page.sourcePageIndex + 1}`;
     previewImage.alt = previewTitle.textContent;
 
     previewPrevBtn.disabled = pageIndex === 0;
@@ -204,7 +219,13 @@ export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, appl
     previewImage.src = '';
 
     try {
-      const previewData = await renderPageImage(page.fileRef, page.sourcePageIndex, documentCache, PREVIEW_WIDTH);
+      const previewData = await renderPageImage(page.fileRef, page.sourcePageIndex, PREVIEW_WIDTH);
+
+      // Enquanto esta página era desenhada, a pessoa abriu outra ou fechou a tela
+      if (previewPageId !== page.id) {
+        return;
+      }
+
       previewCache.set(cacheKey, previewData);
       previewImage.src = previewData;
       previewModal.show();
@@ -212,130 +233,65 @@ export function initPageOrganizer(organizeBtn, modalElement, organizerGrid, appl
       console.error('Erro ao abrir preview da pagina:', error);
       showThemedSwal({
         icon: 'error',
-        title: 'Falha ao abrir visualizacao',
-        text: 'Nao foi possivel ampliar a pagina selecionada.'
+        title: 'Não foi possível ampliar a página',
+        text: 'Tente de novo em alguns instantes.'
       });
     }
   }
 
   function refreshGridOrderLabels() {
     organizerGrid.querySelectorAll('.organizer-order-badge').forEach((badge, index) => {
-      badge.textContent = `Pag ${index + 1}`;
+      badge.textContent = `Página ${index + 1}`;
     });
   }
 }
 
-function setOrganizerLoadingState(button, isLoading) {
-  if (!button.dataset.defaultHtml) {
-    button.dataset.defaultHtml = button.innerHTML;
+function createCard(page) {
+  const card = document.createElement('article');
+  card.className = 'organizer-card';
+  card.dataset.id = page.id;
+
+  // Só o HTML fixo entra aqui. O nome do arquivo é inserido como texto, nunca como HTML.
+  card.innerHTML = `
+    <div class="organizer-thumb is-loading">
+      <button type="button" class="organizer-expand-btn" data-id="${page.id}" aria-label="Ampliar página"><i class="fas fa-expand" aria-hidden="true"></i></button>
+      <button type="button" class="organizer-remove-btn" data-id="${page.id}" aria-label="Remover página"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+      <img class="organizer-thumb-image" draggable="false" hidden>
+    </div>
+    <div class="organizer-meta">
+      <span class="organizer-order-badge"></span>
+      <span class="organizer-page-source"></span>
+      <span class="organizer-page-index">Página original: ${page.sourcePageIndex + 1}</span>
+    </div>
+  `;
+
+  const source = card.querySelector('.organizer-page-source');
+  source.textContent = page.fileLabel;
+  source.title = page.fileLabel;
+  card.querySelector('img').alt = `${page.fileLabel}, página ${page.sourcePageIndex + 1}`;
+
+  const readyThumbnail = getReadyThumbnail(page.fileRef, page.sourcePageIndex);
+  if (readyThumbnail) {
+    setThumbnail(card, readyThumbnail);
+  } else {
+    showThumbnailWhenReady(card, page);
   }
 
-  button.disabled = isLoading;
-
-  if (isLoading) {
-    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Carregando...';
-    return;
-  }
-
-  button.innerHTML = button.dataset.defaultHtml;
+  return card;
 }
 
-function setGlobalLoadingState(overlay, isLoading) {
-  if (!overlay) {
-    return;
-  }
-
-  overlay.classList.toggle('d-none', !isLoading);
-  overlay.setAttribute('aria-hidden', String(!isLoading));
-  document.body.classList.toggle('loading-locked', isLoading);
-}
-
-async function renderGrid(container, pages, thumbnailCache, documentCache) {
-  container.innerHTML = '';
-
-  for (const [index, page] of pages.entries()) {
-    const card = document.createElement('article');
-    card.className = 'organizer-card';
-    card.dataset.id = page.id;
-
-    const thumb = document.createElement('div');
-    thumb.className = 'organizer-thumb';
-
-    const expandBtn = document.createElement('button');
-    expandBtn.type = 'button';
-    expandBtn.className = 'organizer-expand-btn';
-    expandBtn.dataset.id = String(page.id);
-    expandBtn.innerHTML = '<i class="fas fa-expand"></i>';
-    expandBtn.setAttribute('aria-label', 'Abrir visualizacao ampliada');
-    thumb.appendChild(expandBtn);
-
-    const removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.className = 'organizer-remove-btn';
-    removeBtn.dataset.id = String(page.id);
-    removeBtn.innerHTML = '<i class="fas fa-trash-alt"></i>';
-    removeBtn.setAttribute('aria-label', 'Remover pagina da selecao');
-    thumb.appendChild(removeBtn);
-
-    const img = document.createElement('img');
-    img.alt = `${page.fileLabel} - pagina ${page.sourcePageIndex + 1}`;
-    img.loading = 'lazy';
-    img.className = 'organizer-thumb-image';
-    thumb.appendChild(img);
-
-    const meta = document.createElement('div');
-    meta.className = 'organizer-meta';
-    meta.innerHTML = `
-      <span class="organizer-order-badge">Pag ${index + 1}</span>
-      <span class="organizer-page-source">${page.fileLabel}</span>
-      <span class="organizer-page-index">Pagina original: ${page.sourcePageIndex + 1}</span>
-    `;
-
-    card.appendChild(thumb);
-    card.appendChild(meta);
-    container.appendChild(card);
-
-    try {
-      const cacheKey = page.id;
-      if (thumbnailCache.has(cacheKey)) {
-        img.src = thumbnailCache.get(cacheKey);
-        continue;
-      }
-
-      const thumbnail = await renderPageImage(page.fileRef, page.sourcePageIndex, documentCache, THUMBNAIL_WIDTH);
-      thumbnailCache.set(cacheKey, thumbnail);
-      img.src = thumbnail;
-    } catch {
-      img.alt = 'Falha ao renderizar miniatura';
-    }
+async function showThumbnailWhenReady(card, page) {
+  try {
+    setThumbnail(card, await requestThumbnail(page.fileRef, page.sourcePageIndex));
+  } catch (error) {
+    console.warn('Não foi possível gerar a miniatura da página:', error);
+    card.querySelector('.organizer-thumb').classList.replace('is-loading', 'is-unavailable');
   }
 }
 
-async function renderPageImage(file, pageIndex, documentCache, targetWidth) {
-  let pdf = documentCache.get(file);
-
-  if (!pdf) {
-    const buffer = await file.arrayBuffer();
-    const loadingTask = pdfjsLib.getDocument({ data: buffer });
-    pdf = await loadingTask.promise;
-    documentCache.set(file, pdf);
-  }
-
-  const page = await pdf.getPage(pageIndex + 1);
-
-  const viewport = page.getViewport({ scale: 1 });
-  const scale = targetWidth / viewport.width;
-  const scaledViewport = page.getViewport({ scale });
-
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d');
-  canvas.width = Math.ceil(scaledViewport.width);
-  canvas.height = Math.ceil(scaledViewport.height);
-
-  await page.render({
-    canvasContext: context,
-    viewport: scaledViewport
-  }).promise;
-
-  return canvas.toDataURL('image/png');
+function setThumbnail(card, source) {
+  const image = card.querySelector('img');
+  image.src = source;
+  image.hidden = false;
+  card.querySelector('.organizer-thumb').classList.remove('is-loading');
 }

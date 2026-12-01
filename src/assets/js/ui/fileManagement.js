@@ -1,48 +1,86 @@
+/**
+ * fileManagement.js
+ * Guarda os PDFs escolhidos e a ordem das páginas do arquivo final.
+ */
+
+import { releaseDocument } from '../pdf/pdfRenderer.js';
+import { discardThumbnails, prefetchThumbnails, prioritizeThumbnail, requestThumbnail } from '../pdf/thumbnailQueue.js';
+import { formatFileSize, pluralize } from '../utils/index.js';
+import { createFileList, moveItem } from './fileList.js';
+import { hideLoading, showLoading } from './loading.js';
+
 const ACCEPTED_PDF_TYPES = ['application/pdf'];
 
-export function initFileManagement(pdfInput, fileNames, mergeBtn) {
+export function initFileManagement(pdfInput, fileNames, mergeBtn, workspace) {
   let filesArray = [];
   let pagesArray = [];
   let pageIdCounter = 0;
+  const originalPageCounts = new WeakMap();
   const organizePagesBtn = document.getElementById('organizePagesBtn');
+  const filesSummary = document.getElementById('filesSummary');
+  const customOrderNote = document.getElementById('customOrderNote');
+  const mergeBtnLabel = document.getElementById('mergeBtnLabel');
 
-  function buildFileLabel(file, index) {
-    const fallback = `Documento ${index + 1}`;
-    return (file && file.name) ? file.name : fallback;
+  const fileList = createFileList(fileNames, {
+    icon: 'fa-file-pdf',
+    getDetails,
+    getThumbnail,
+    onMove: moveFile,
+    onRemove: removeFile
+  });
+
+  function getDetails(file) {
+    const total = originalPageCounts.get(file);
+    const selected = pagesArray.filter(page => page.fileRef === file).length;
+    const pages = selected === total
+      ? pluralize(total, 'página', 'páginas')
+      : `${selected} de ${pluralize(total, 'página', 'páginas')}`;
+
+    return `${pages} · ${formatFileSize(file.size)}`;
   }
 
-  function updateFileNames() {
-    fileNames.innerHTML = '';
+  function getThumbnail(file) {
+    const thumbnail = requestThumbnail(file, 0);
+    prioritizeThumbnail(file, 0);
+    return thumbnail;
+  }
 
-    filesArray.forEach((file, index) => {
-      const fileItem = document.createElement('div');
-      fileItem.classList.add('sortable-item');
-      fileItem.dataset.index = index;
-      fileItem.draggable = true;
+  function releaseFile(file) {
+    discardThumbnails(file);
+    releaseDocument(file);
+  }
 
-      fileItem.innerHTML = `
-        <span><i class="fas fa-file-pdf text-danger me-2"></i>${file.name}</span>
-        <i class="fas fa-trash-alt remove-file" data-index="${index}"></i>
-      `;
-
-      fileNames.appendChild(fileItem);
+  // Verdadeiro quando o organizador deixou as páginas fora da ordem dos arquivos
+  function hasCustomOrder() {
+    return pagesArray.some((page, index) => {
+      const previous = pagesArray[index - 1];
+      return previous && (page.sourceFileIndex < previous.sourceFileIndex
+        || (page.sourceFileIndex === previous.sourceFileIndex && page.sourcePageIndex < previous.sourcePageIndex));
     });
+  }
 
-    fileNames.querySelectorAll('.remove-file').forEach(button => {
-      button.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const index = parseInt(e.currentTarget.dataset.index);
-        removeFile(index);
-      });
-    });
-
+  function update() {
+    fileList.render(filesArray);
+    filesSummary.textContent = `${pluralize(filesArray.length, 'arquivo', 'arquivos')} · ${pluralize(pagesArray.length, 'página', 'páginas')}`;
+    mergeBtnLabel.textContent = filesArray.length > 1 ? `Juntar ${filesArray.length} PDFs` : 'Gerar PDF';
+    customOrderNote.hidden = !hasCustomOrder();
     mergeBtn.disabled = pagesArray.length === 0;
     organizePagesBtn.disabled = pagesArray.length === 0;
+    workspace.showFiles(filesArray.length > 0);
+  }
+
+  function moveFile(oldIndex, newIndex) {
+    moveItem(filesArray, oldIndex, newIndex);
+    pagesArray = filesArray.flatMap((file, fileIndex) =>
+      pagesArray
+        .filter(page => page.fileRef === file)
+        .map(page => ({ ...page, sourceFileIndex: fileIndex }))
+    );
+    update();
   }
 
   function removeFile(index) {
-    const removedFile = filesArray[index];
-    filesArray.splice(index, 1);
+    const [removedFile] = filesArray.splice(index, 1);
     pagesArray = pagesArray
       .filter(page => page.fileRef !== removedFile)
       .map(page => ({
@@ -50,118 +88,106 @@ export function initFileManagement(pdfInput, fileNames, mergeBtn) {
         sourceFileIndex: filesArray.indexOf(page.fileRef)
       }));
 
-    syncFileInput();
-    updateFileNames();
+    releaseFile(removedFile);
+    update();
   }
 
-  function syncFileInput() {
-    const dataTransfer = new DataTransfer();
-    filesArray.forEach(file => dataTransfer.items.add(file));
-    pdfInput.files = dataTransfer.files;
+  function clearFiles() {
+    filesArray.forEach(releaseFile);
+    filesArray = [];
+    pagesArray = [];
+    update();
   }
 
-  function addFiles(files) {
+  async function addFiles(files) {
     const incomingFiles = Array.from(files);
-    if (incomingFiles.length === 0) {
-      return;
-    }
-
     const validFiles = incomingFiles.filter(isValidPdf);
     const rejectedCount = incomingFiles.length - validFiles.length;
+    const unreadableFiles = [];
 
-    if (rejectedCount > 0) {
-      showThemedSwal({
-        icon: 'warning',
-        title: 'Formato nao suportado',
-        text: `${rejectedCount} arquivo(s) ignorado(s). Apenas PDFs sao aceitos.`
+    if (validFiles.length > 0) {
+      await showLoading(validFiles.length === 1 ? 'Abrindo seu PDF…' : 'Abrindo seus PDFs…');
+
+      for (const file of validFiles) {
+        try {
+          await addFile(file);
+        } catch (error) {
+          console.error('Erro ao carregar PDF:', error);
+          unreadableFiles.push(file.name);
+        }
+      }
+
+      update();
+      hideLoading();
+    }
+
+    showAddErrors(rejectedCount, unreadableFiles);
+  }
+
+  // O arquivo e suas páginas só entram na lista depois que a leitura dá certo
+  async function addFile(file) {
+    const pdfDoc = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+    const pageCount = pdfDoc.getPageCount();
+    const sourceFileIndex = filesArray.length;
+
+    filesArray.push(file);
+    originalPageCounts.set(file, pageCount);
+
+    for (let sourcePageIndex = 0; sourcePageIndex < pageCount; sourcePageIndex++) {
+      pagesArray.push({
+        id: pageIdCounter++,
+        sourceFileIndex,
+        sourcePageIndex,
+        fileLabel: file.name,
+        fileRef: file
       });
     }
 
-    if (validFiles.length === 0) {
-      syncFileInput();
-      updateFileNames();
-      return;
-    }
-
-    addValidFiles(validFiles);
+    // Adianta as miniaturas para o organizador já abrir com elas prontas
+    prefetchThumbnails(file, pageCount);
   }
 
-  async function addValidFiles(validFiles) {
-    for (const file of validFiles) {
-      const sourceFileIndex = filesArray.length;
-      filesArray.push(file);
+  function showAddErrors(rejectedCount, unreadableFiles) {
+    const messages = [];
 
-      try {
-        const arrayBuffer = await file.arrayBuffer();
-        const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
-        const pageCount = pdfDoc.getPageCount();
-        const fileLabel = buildFileLabel(file, sourceFileIndex);
-
-        for (let sourcePageIndex = 0; sourcePageIndex < pageCount; sourcePageIndex++) {
-          pagesArray.push({
-            id: pageIdCounter++,
-            sourceFileIndex,
-            sourcePageIndex,
-            fileLabel,
-            fileRef: file
-          });
-        }
-      } catch (error) {
-        filesArray.pop();
-        console.error('Erro ao carregar PDF:', error);
-        showThemedSwal({
-          icon: 'error',
-          title: 'PDF invalido',
-          text: `Nao foi possivel ler o arquivo ${file.name}.`
-        });
-      }
+    if (rejectedCount > 0) {
+      messages.push(`${pluralize(rejectedCount, 'arquivo não é PDF e foi ignorado', 'arquivos não são PDF e foram ignorados')}.`);
     }
 
-    syncFileInput();
-    updateFileNames();
+    if (unreadableFiles.length > 0) {
+      messages.push(`Não foi possível abrir: ${unreadableFiles.join(', ')}. Verifique se há arquivos corrompidos ou protegidos por senha.`);
+    }
+
+    if (messages.length > 0) {
+      showThemedSwal({
+        icon: 'warning',
+        title: 'Alguns arquivos não foram adicionados',
+        text: messages.join(' ')
+      });
+    }
   }
 
   function isValidPdf(file) {
     return ACCEPTED_PDF_TYPES.includes(file.type) || file.name.toLowerCase().endsWith('.pdf');
   }
 
-  pdfInput.addEventListener('change', (e) => {
-    addFiles(e.target.files);
+  pdfInput.addEventListener('change', () => {
+    addFiles(pdfInput.files);
+    // Permite escolher o mesmo arquivo de novo
     pdfInput.value = '';
   });
 
-  if (window.Sortable) {
-    new window.Sortable(fileNames, {
-      animation: 150,
-      ghostClass: 'sortable-ghost',
-      onEnd: function(evt) {
-        const movedItem = filesArray[evt.oldIndex];
-        filesArray.splice(evt.oldIndex, 1);
-        filesArray.splice(evt.newIndex, 0, movedItem);
-        pagesArray = filesArray.flatMap((file, fileIndex) =>
-          pagesArray
-            .filter(page => page.fileRef === file)
-            .map(page => ({ ...page, sourceFileIndex: fileIndex }))
-        );
-        syncFileInput();
-        updateFileNames();
-      }
-    });
-  } else {
-    console.warn('Sortable nao foi carregado. A reordenacao de PDFs ficara indisponivel.');
-  }
-
-  mergeBtn.disabled = true;
-  organizePagesBtn.disabled = true;
+  workspace.onClear(clearFiles);
 
   return {
+    addFiles,
     getFiles: () => filesArray,
     getPages: () => pagesArray.map(({ sourceFileIndex, sourcePageIndex, fileLabel }) => ({ sourceFileIndex, sourcePageIndex, fileLabel })),
     getOrganizerPages: () => pagesArray.map(page => ({ ...page })),
     applyPageOrder: (orderedIds) => {
       const orderMap = new Map(pagesArray.map(page => [page.id, page]));
       pagesArray = orderedIds.map(id => orderMap.get(id)).filter(Boolean);
-      updateFileNames();
+      update();
     }
   };
 }
