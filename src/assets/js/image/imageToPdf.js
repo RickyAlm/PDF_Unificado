@@ -14,7 +14,7 @@
 
 import { initImageManagement } from '../ui/imageManagement.js';
 import { validateFileName, formatFileName } from '../utils/index.js';
-import { previewPDF } from '../pdf/pdfViewer.js';
+import { hideLoading, showLoading } from '../ui/loading.js';
 import {
   addCustomDate,
   addPersonalCustomDate,
@@ -25,11 +25,11 @@ import {
   OVERLAY_STYLES
 } from '../ui/pagination.js';
 
-export function initImageConverter(imageInput, imageFileNames, convertBtn) {
+export function initImageConverter(imageInput, imageFileNames, convertBtn, workspace) {
   // Inicializa o gerenciador de lista e obtém acesso ao array interno
-  const { getImages } = initImageManagement(imageInput, imageFileNames, convertBtn);
+  const { addImages, getImages } = initImageManagement(imageInput, imageFileNames, convertBtn, workspace);
 
-  window.convertImagesToPDF = async function () {
+  convertBtn.addEventListener('click', async () => {
     const images = getImages();
     const pdfNameInput = document.getElementById('convertPdfName');
     const rawName = pdfNameInput.value.trim();
@@ -37,7 +37,7 @@ export function initImageConverter(imageInput, imageFileNames, convertBtn) {
     if (!validateFileName(rawName)) {
       showThemedSwal({
         icon: 'error',
-        title: 'Nome inválido',
+        title: 'Nome de arquivo inválido',
         text: 'O nome não pode conter: / \\ : * ? " < > |'
       });
       return;
@@ -46,8 +46,8 @@ export function initImageConverter(imageInput, imageFileNames, convertBtn) {
     if (images.length === 0) {
       showThemedSwal({
         icon: 'warning',
-        title: 'Nenhuma imagem',
-        text: 'Selecione pelo menos uma imagem para converter.'
+        title: 'Nenhuma imagem selecionada',
+        text: 'Adicione pelo menos uma imagem para continuar.'
       });
       return;
     }
@@ -74,15 +74,17 @@ export function initImageConverter(imageInput, imageFileNames, convertBtn) {
     }
 
     try {
-      showProcessingAlert(images.length);
+      await showLoading('Criando seu PDF…');
 
       const pdfBytes = await buildPdfFromImages(images, settings);
 
-      showSuccessAlert(images.length, pdfBytes, pdfName);
+      hideLoading();
+      workspace.showResult({ bytes: pdfBytes, fileName: pdfName, pageCount: images.length });
     } catch (error) {
+      hideLoading();
       handleConvertError(error);
     }
-  };
+  });
 
   // ─── Construção do PDF ────────────────────────────────────────────────────
 
@@ -179,49 +181,14 @@ export function initImageConverter(imageInput, imageFileNames, convertBtn) {
 
   // ─── Alertas ─────────────────────────────────────────────────────────────
 
-  function showProcessingAlert(count) {
-    showThemedSwal({
-      title: 'Convertendo...',
-      html: `Processando ${count} imagem(s). Por favor, aguarde.`,
-      allowOutsideClick: false,
-      didOpen: () => Swal.showLoading()
-    });
-  }
-
-  function showSuccessAlert(imageCount, pdfBytes, pdfName) {
-    Swal.close();
-    showThemedSwal({
-      icon: 'success',
-      title: 'Pronto!',
-      html: `${imageCount} imagem(ns) convertida(s) com sucesso.<br><br>
-            <div class="d-flex justify-content-center gap-2">
-              <button id="previewBtn" class="btn btn-outline-primary">
-                <i class="fas fa-eye me-2"></i>Visualizar
-              </button>
-            </div>`,
-      confirmButtonColor: '#198754',
-      confirmButtonText: '<i class="fas fa-download me-2"></i>Download',
-      showCancelButton: true,
-      cancelButtonText: 'Fechar',
-      didOpen: () => {
-        document.getElementById('previewBtn').addEventListener('click', () => {
-          previewPDF(pdfBytes);
-        });
-      }
-    }).then((result) => {
-      if (result.isConfirmed) {
-        download(pdfBytes, pdfName, 'application/pdf');
-      }
-    });
-  }
-
   function handleConvertError(error) {
     console.error('Erro ao converter imagens:', error);
-    Swal.close();
     showThemedSwal({
       icon: 'error',
-      title: 'Erro na conversão',
+      title: 'Não foi possível criar o PDF',
       text: error.message || 'Verifique se todos os arquivos são imagens válidas (JPG, PNG ou WEBP).'
     });
   }
+
+  return { addImages };
 }

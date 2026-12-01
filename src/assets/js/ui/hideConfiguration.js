@@ -1,12 +1,13 @@
+// As configurações avançadas aparecem após 5 cliques no ícone da ferramenta
 function initSecretSettings() {
-  const pdfIcon = document.getElementById('pdfIcon');
+  const toolIcons = document.querySelectorAll('.tool-icon');
   const settingsButtons = document.querySelectorAll('.settings-trigger');
   let clickCount = 0;
   let clickTimeout;
 
-  if (!pdfIcon || settingsButtons.length === 0) return;
+  if (toolIcons.length === 0 || settingsButtons.length === 0) return;
 
-  pdfIcon.addEventListener('click', () => {
+  toolIcons.forEach(icon => icon.addEventListener('click', () => {
     clickCount++;
 
     clearTimeout(clickTimeout);
@@ -18,12 +19,12 @@ function initSecretSettings() {
       settingsButtons.forEach(button => button.classList.remove('d-none'));
       clickCount = 0;
 
-      pdfIcon.style.transform = 'scale(1.2)';
+      icon.style.transform = 'scale(1.2)';
       setTimeout(() => {
-        pdfIcon.style.transform = 'scale(1)';
+        icon.style.transform = 'scale(1)';
       }, 200);
     }
-  });
+  }));
 }
 
 if (document.readyState === 'loading') {

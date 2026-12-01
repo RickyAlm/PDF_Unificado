@@ -1,45 +1,53 @@
-export function initDragAndDrop(dropzone, pdfInput) {
-  if (!dropzone || !pdfInput) {
-    return;
-  }
+/**
+ * dragAndDrop.js
+ * Aceita arquivos soltos em qualquer lugar da página.
+ */
 
-  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-    dropzone.addEventListener(eventName, preventDefaults, false);
+import { isLoading } from './loading.js';
+
+export function initPageDrop(overlay, { getMessage, onDrop }) {
+  const message = overlay.querySelector('[data-drop-message]');
+
+  // Ignora o que não é arquivo, como um cartão sendo reordenado
+  const hasFiles = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
+  const isBlocked = () => isLoading() || document.body.classList.contains('modal-open') || Swal.isVisible();
+  const toggleOverlay = (visible) => overlay.classList.toggle('visible', visible);
+
+  window.addEventListener('dragenter', (event) => {
+    if (hasFiles(event) && !isBlocked()) {
+      message.textContent = getMessage();
+      toggleOverlay(true);
+    }
   });
 
-  function preventDefaults(e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
-  ['dragenter', 'dragover'].forEach(eventName => {
-    dropzone.addEventListener(eventName, highlight, false);
-  });
-
-  ['dragleave', 'drop'].forEach(eventName => {
-    dropzone.addEventListener(eventName, unhighlight, false);
-  });
-
-  function highlight() {
-    dropzone.classList.add('active');
-  }
-
-  function unhighlight() {
-    dropzone.classList.remove('active');
-  }
-
-  dropzone.addEventListener('drop', handleDrop, false);
-
-  function handleDrop(e) {
-    const dt = e.dataTransfer;
-    const files = dt.files;
-
-    // Ignore internal drags (e.g., Sortable reordering), which do not carry files.
-    if (!files || files.length === 0) {
+  window.addEventListener('dragover', (event) => {
+    if (!hasFiles(event)) {
       return;
     }
 
-    pdfInput.files = files;
-    pdfInput.dispatchEvent(new Event('change', { bubbles: true }));
-  }
+    // Sem isto, o navegador abriria o arquivo e sairia da página
+    event.preventDefault();
+    event.dataTransfer.dropEffect = isBlocked() ? 'none' : 'copy';
+  });
+
+  window.addEventListener('dragleave', (event) => {
+    // relatedTarget vazio: o cursor saiu da janela
+    if (!event.relatedTarget) {
+      toggleOverlay(false);
+    }
+  });
+
+  window.addEventListener('drop', (event) => {
+    toggleOverlay(false);
+
+    if (!hasFiles(event)) {
+      return;
+    }
+
+    event.preventDefault();
+
+    if (!isBlocked() && event.dataTransfer.files.length > 0) {
+      onDrop(event.dataTransfer.files);
+    }
+  });
 }
