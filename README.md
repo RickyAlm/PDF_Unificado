@@ -70,7 +70,8 @@ Tudo roda no navegador, sem enviar os arquivos para um servidor.
             ├── pdf
             │   ├── pdfMerger.js
             │   ├── pdfRenderer.js
-            │   └── pdfViewer.js
+            │   ├── pdfViewer.js
+            │   └── thumbnailQueue.js
             ├── ui
             │   ├── dragAndDrop.js
             │   ├── fileList.js

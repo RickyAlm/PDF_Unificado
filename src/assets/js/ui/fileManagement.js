@@ -3,20 +3,19 @@
  * Guarda os PDFs escolhidos e a ordem das páginas do arquivo final.
  */
 
-import { releaseDocument, renderPageImage } from '../pdf/pdfRenderer.js';
+import { releaseDocument } from '../pdf/pdfRenderer.js';
+import { discardThumbnails, prefetchThumbnails, prioritizeThumbnail, requestThumbnail } from '../pdf/thumbnailQueue.js';
 import { formatFileSize, pluralize } from '../utils/index.js';
 import { createFileList, moveItem } from './fileList.js';
 import { hideLoading, showLoading } from './loading.js';
 
 const ACCEPTED_PDF_TYPES = ['application/pdf'];
-const FILE_THUMBNAIL_WIDTH = 240;
 
 export function initFileManagement(pdfInput, fileNames, mergeBtn, workspace) {
   let filesArray = [];
   let pagesArray = [];
   let pageIdCounter = 0;
   const originalPageCounts = new WeakMap();
-  const thumbnails = new WeakMap();
   const organizePagesBtn = document.getElementById('organizePagesBtn');
   const filesSummary = document.getElementById('filesSummary');
   const customOrderNote = document.getElementById('customOrderNote');
@@ -41,11 +40,14 @@ export function initFileManagement(pdfInput, fileNames, mergeBtn, workspace) {
   }
 
   function getThumbnail(file) {
-    if (!thumbnails.has(file)) {
-      thumbnails.set(file, renderPageImage(file, 0, FILE_THUMBNAIL_WIDTH));
-    }
+    const thumbnail = requestThumbnail(file, 0);
+    prioritizeThumbnail(file, 0);
+    return thumbnail;
+  }
 
-    return thumbnails.get(file);
+  function releaseFile(file) {
+    discardThumbnails(file);
+    releaseDocument(file);
   }
 
   // Verdadeiro quando o organizador deixou as páginas fora da ordem dos arquivos
@@ -86,12 +88,12 @@ export function initFileManagement(pdfInput, fileNames, mergeBtn, workspace) {
         sourceFileIndex: filesArray.indexOf(page.fileRef)
       }));
 
-    releaseDocument(removedFile);
+    releaseFile(removedFile);
     update();
   }
 
   function clearFiles() {
-    filesArray.forEach(releaseDocument);
+    filesArray.forEach(releaseFile);
     filesArray = [];
     pagesArray = [];
     update();
@@ -140,6 +142,9 @@ export function initFileManagement(pdfInput, fileNames, mergeBtn, workspace) {
         fileRef: file
       });
     }
+
+    // Adianta as miniaturas para o organizador já abrir com elas prontas
+    prefetchThumbnails(file, pageCount);
   }
 
   function showAddErrors(rejectedCount, unreadableFiles) {
